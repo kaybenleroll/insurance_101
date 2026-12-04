@@ -1,0 +1,10 @@
+.scratch/
+decision-logs/
+.quarto/
+index_files/
+*_cache/
+*.log
+*.pdf
+.Rproj.user
+.Rhistory
+.RData
