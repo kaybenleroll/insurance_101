@@ -529,11 +529,25 @@ line-height: 1;
 margin-bottom: 12px;
 }
 
+.reveal .slides section.opener .question {
+font-size: 40px;
+color: #A0A0A0;
+text-align: left;
+margin-top: 16px;
+}
+.reveal .slides section.opener .question p {
+margin: 0;
+}
+
+.reveal .slides section.opener.no-num h1 {
+margin-top: 482px;
+}
+
 .reveal .slides section[data-section]::before {
 content: attr(data-section);
 display: block;
 font-family: "Source Sans Pro", "Open Sans", Helvetica, sans-serif;
-font-size: 22px;
+font-size: 24px;
 font-weight: 600;
 letter-spacing: 0.16em;
 text-transform: uppercase;
@@ -541,11 +555,11 @@ color: #E7AD52;
 margin: 0 0 14px 0;
 }
 
-.reveal .slides section.slide:not([data-section]):not(.opener)::before {
+.reveal .slides section.slide:not([data-section]):not(.opener):not(#title-slide):not(#questions)::before {
 content: "\00a0";
 display: block;
 font-family: "Source Sans Pro", "Open Sans", Helvetica, sans-serif;
-font-size: 22px;
+font-size: 24px;
 font-weight: 600;
 letter-spacing: 0.16em;
 margin: 0 0 14px 0;
@@ -554,9 +568,9 @@ margin: 0 0 14px 0;
 .reveal .slides section[data-tag]::after {
 content: attr(data-tag);
 position: absolute;
-right: 128px;
+right: 216px;
 bottom: 30px;
-font-size: 20px;
+font-size: 24px;
 font-weight: 700;
 letter-spacing: 0.14em;
 color: #F0E442;
@@ -565,9 +579,9 @@ opacity: 0.8;
 .reveal .slides section[data-source]::after {
 content: attr(data-source);
 position: absolute;
-right: 128px;
+right: 216px;
 bottom: 30px;
-font-size: 20px;
+font-size: 24px;
 color: #A0A0A0;
 }
 
@@ -579,32 +593,63 @@ text-align: center;
 margin: 0 auto;
 }
 
-.reveal .slides > section#title-slide {
+.reveal .slides section#title-slide,
+.reveal .slides section#questions {
 padding: 300px 128px 64px 128px;
-text-align: left;
 }
-.reveal #title-slide h1.title {
+.reveal .slides section#title-slide h1,
+.reveal .slides section#questions h2 {
 font-size: 128px;
 font-weight: 700;
 letter-spacing: -0.01em;
-text-align: left;
 margin: 0 0 24px 0;
+}
+.reveal #title-slide .subtitle,
+.reveal #title-slide .byline,
+.reveal #title-slide .how {
+text-align: left;
+}
+.reveal #title-slide .subtitle p,
+.reveal #title-slide .byline p,
+.reveal #title-slide .how p {
+margin: 0;
 }
 .reveal #title-slide .subtitle {
 color: #E7AD52;
 font-size: 48px;
-text-align: left;
 margin: 0 0 56px 0;
 }
-.reveal #title-slide .quarto-title-authors,
-.reveal #title-slide .quarto-title-author {
-justify-content: flex-start;
-text-align: left;
-padding: 0;
-}
-.reveal #title-slide .quarto-title-author-name {
+.reveal #title-slide .byline {
 color: #A0A0A0;
 font-size: 36px;
+}
+
+.reveal #title-slide .how {
+position: absolute;
+left: 128px;
+bottom: 64px;
+color: #909090;
+font-size: 26px;
+}
+
+.reveal #title-slide .how .arrow {
+display: inline-block;
+overflow: hidden;
+font-size: 0;
+margin: 0 1px;
+background: #909090;
+}
+.reveal #title-slide .how .arrow.down {
+width: 14px;
+height: 20px;
+vertical-align: -1px;
+clip-path: polygon(5.9px 0, 8.1px 0, 8.1px 15.34px, 11.72px 11.72px, 13.28px 13.28px, 7px 19.56px, 0.72px 13.28px, 2.28px 11.72px, 5.9px 15.34px);
+}
+.reveal #title-slide .how .arrow.right {
+width: 20px;
+height: 14px;
+vertical-align: 2px;
+clip-path: polygon(0 5.9px, 0 8.1px, 15.34px 8.1px, 11.72px 11.72px, 13.28px 13.28px, 19.56px 7px, 13.28px 0.72px, 11.72px 2.28px, 15.34px 5.9px);
 }
 
 .reveal .repo-link {
@@ -1124,18 +1169,32 @@ margin-right: 0; }
   <div class="reveal">
     <div class="slides">
 
-<section id="title-slide" class="quarto-title-block center">
-  <h1 class="title">Insurance 101</h1>
-  <p class="subtitle">How risk moves</p>
 
-<div class="quarto-title-authors">
-<div class="quarto-title-author">
-<div class="quarto-title-author-name">
-Mick Cooney
+<section>
+<section id="title-slide" class="title-slide slide level1 cover center">
+<h1>Insurance 101</h1>
+<div class="subtitle">
+<p>How risk moves</p>
 </div>
+<div class="byline">
+<p>Mick Cooney</p>
 </div>
+<div class="how">
+<p>Space: every slide · <span class="arrow down">↓</span> this section · <span class="arrow right">→</span> next section · Esc: overview</p>
 </div>
-
+<aside class="notes">
+<p>A short tour of how insurance works: how risk moves from a household, along a chain of insurers and reinsurers, to investors around the world.</p>
+<style type="text/css">
+span.MJX_Assistive_MathML {
+position:absolute!important;
+clip: rect(1px, 1px, 1px, 1px);
+padding: 1px 0 0 0!important;
+border: 0!important;
+height: 1px!important;
+width: 1px!important;
+overflow: hidden!important;
+display:block!important;
+}</style></aside>
 </section>
 <section id="about-8.5-trillion-a-year" class="slide level2" data-source="Total premium (life + non-life), nominal USD. Source: Swiss Re Institute sigma, 2025 data">
 <h2>About $8.5 trillion a year</h2>
@@ -1188,10 +1247,13 @@ width: 1px!important;
 overflow: hidden!important;
 display:block!important;
 }</style></aside>
-</section>
+</section></section>
 <section>
 <section id="s1-pooling" class="title-slide slide level1 opener center">
 <h1><span class="num">1</span> Pooling</h1>
+<div class="question">
+<p>Why does insurance work at all?</p>
+</div>
 <aside class="notes">
 <p>Why does insurance work at all?</p>
 <style type="text/css">
@@ -1290,6 +1352,9 @@ display:block!important;
 <section>
 <section id="s2-chain" class="title-slide slide level1 opener center">
 <h1><span class="num">2</span> The chain</h1>
+<div class="question">
+<p>Who carries the risk once a policy is sold?</p>
+</div>
 <aside class="notes">
 <p>Who carries the risk once a policy is sold?</p>
 <style type="text/css">
@@ -1361,6 +1426,9 @@ display:block!important;
 <section>
 <section id="s3-catastrophes" class="title-slide slide level1 opener center">
 <h1><span class="num">3</span> Catastrophes</h1>
+<div class="question">
+<p>What happens when everyone claims at once?</p>
+</div>
 <aside class="notes">
 <p>What happens when everyone claims at once?</p>
 <style type="text/css">
@@ -1488,6 +1556,9 @@ display:block!important;
 <section>
 <section id="s4-capital" class="title-slide slide level1 opener center">
 <h1><span class="num">4</span> Capital</h1>
+<div class="question">
+<p>How much money does an insurer need to hold for the bad year?</p>
+</div>
 <aside class="notes">
 <p>How much money does an insurer need to hold for the bad year?</p>
 <style type="text/css">
@@ -1559,6 +1630,9 @@ display:block!important;
 <section>
 <section id="s5-reinsurance" class="title-slide slide level1 opener center">
 <h1><span class="num">5</span> Reinsurance</h1>
+<div class="question">
+<p>How does an insurer pass the worst of its risk on?</p>
+</div>
 <aside class="notes">
 <p>How does an insurer pass the worst of its risk on?</p>
 <style type="text/css">
@@ -1738,6 +1812,9 @@ display:block!important;
 <section>
 <section id="s6-price" class="title-slide slide level1 opener center">
 <h1><span class="num">6</span> Price</h1>
+<div class="question">
+<p>What goes into the price of a policy, and who gets a share of it?</p>
+</div>
 <aside class="notes">
 <p>What goes into the price of a policy, and who gets a share of it?</p>
 <style type="text/css">
@@ -1810,6 +1887,9 @@ display:block!important;
 <section>
 <section id="s7-reserves" class="title-slide slide level1 opener center">
 <h1><span class="num">7</span> Reserves</h1>
+<div class="question">
+<p>How does an insurer account for claims it has not paid yet?</p>
+</div>
 <aside class="notes">
 <p>How does an insurer account for claims it has not paid yet?</p>
 <style type="text/css">
@@ -1909,6 +1989,9 @@ display:block!important;
 <section>
 <section id="s8-market" class="title-slide slide level1 opener center">
 <h1><span class="num">8</span> The market</h1>
+<div class="question">
+<p>How does the market as a whole behave over the years?</p>
+</div>
 <aside class="notes">
 <p>How does the market as a whole behave over the years?</p>
 <style type="text/css">
@@ -1978,8 +2061,28 @@ overflow: hidden!important;
 display:block!important;
 }</style></aside>
 </section></section>
-<section id="one-loop" class="title-slide slide level1 closing center" data-tag="SIMULATED · cycle ILLUSTRATIVE">
-<h1>One loop</h1>
+<section>
+<section id="recap" class="title-slide slide level1 opener no-num center">
+<h1>Recap</h1>
+<div class="question">
+<p>How does it all fit together?</p>
+</div>
+<aside class="notes">
+<p>How does it all fit together?</p>
+<style type="text/css">
+span.MJX_Assistive_MathML {
+position:absolute!important;
+clip: rect(1px, 1px, 1px, 1px);
+padding: 1px 0 0 0!important;
+border: 0!important;
+height: 1px!important;
+width: 1px!important;
+overflow: hidden!important;
+display:block!important;
+}</style></aside>
+</section>
+<section id="one-loop" class="slide level2 closing" data-tag="SIMULATED · cycle ILLUSTRATIVE">
+<h2>One loop</h2>
 <div class="cell" data-layout-align="center">
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
@@ -2004,9 +2107,8 @@ overflow: hidden!important;
 display:block!important;
 }</style></aside>
 </section>
-
-<section id="questions" class="title-slide slide level1 closing center">
-<h1>Questions?</h1>
+<section id="questions" class="slide level2 closing">
+<h2>Questions?</h2>
 <div class="repo-link">
 <p>Slides and code: <a href="https://github.com/kaybenleroll/insurance_101">github.com/kaybenleroll/insurance_101</a></p>
 </div>
@@ -2025,7 +2127,7 @@ overflow: hidden!important;
 display:block!important;
 }</style></aside>
 
-</section>
+</section></section>
     </div>
   <div class="quarto-auto-generated-content" style="display: none;">
 <div class="footer footer-default">
@@ -3035,7 +3137,7 @@ window.QuartoSupport = function () {
 
         // Visibility rule for backwards navigation arrows; "faded", "hidden"
         // or "visible"
-        controlsBackArrows: 'hidden',
+        controlsBackArrows: 'faded',
 
         // Display a presentation progress bar
         progress: true,
@@ -3391,4 +3493,4 @@ window.QuartoSupport = function () {
     
 
 </body></html>
-<!-- src-sha256: 910c65e7fdbe66746c1081f093bbca07da19749f6506aeb90eb790c813a623b3 -->
+<!-- src-sha256: 057ddaeea4e76aef116338075d1655e0f28c36f6c4030a06cca48ba5979fe38b -->

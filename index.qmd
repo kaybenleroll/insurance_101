@@ -1,6 +1,5 @@
 ---
-title: "Insurance 101"
-subtitle: "How risk moves"
+pagetitle: "Insurance 101"
 author: "Mick Cooney"
 lang: en-GB
 format:
@@ -19,7 +18,7 @@ format:
     show-slide-number: all
     controls: true
     controls-layout: bottom-right
-    controls-back-arrows: hidden
+    controls-back-arrows: faded
     controls-tutorial: true
     progress: true
     transition: none
@@ -120,6 +119,25 @@ ep_curve <- function(x) {
 }
 ```
 
+# Insurance 101 {#title-slide .cover}
+
+::: {.subtitle}
+How risk moves
+:::
+
+::: {.byline}
+Mick Cooney
+:::
+
+::: {.how}
+Space: every slide · [↓]{.arrow .down} this section · [→]{.arrow .right} next section · Esc: overview
+:::
+
+::: {.notes}
+A short tour of how insurance works: how risk moves from a household, along a chain of insurers and
+reinsurers, to investors around the world.
+:::
+
 ## About $`r sprintf("%.1f", deck_value("world_premium_total") / 1000)` trillion a year {data-source="`r src_attr("world_premium_total", "Total premium (life + non-life), nominal USD.")`"}
 
 ```{r world-premium}
@@ -205,6 +223,10 @@ the space bar, or a clicker, walks every slide in order.
 :::
 
 # [1]{.num} Pooling {#s1-pooling .opener}
+
+::: {.question}
+Why does insurance work at all?
+:::
 
 ::: {.notes}
 Why does insurance work at all?
@@ -367,6 +389,10 @@ adverse selection. So the fair price is the expected cost of your own risk, not 
 
 # [2]{.num} The chain {#s2-chain .opener}
 
+::: {.question}
+Who carries the risk once a policy is sold?
+:::
+
 ::: {.notes}
 Who carries the risk once a policy is sold?
 :::
@@ -417,6 +443,10 @@ called excess and surplus lines.
 :::
 
 # [3]{.num} Catastrophes {#s3-catastrophes .opener}
+
+::: {.question}
+What happens when everyone claims at once?
+:::
 
 ::: {.notes}
 What happens when everyone claims at once?
@@ -719,6 +749,10 @@ for the single worst storm of the year is the occurrence exceedance probability,
 
 # [4]{.num} Capital {#s4-capital .opener}
 
+::: {.question}
+How much money does an insurer need to hold for the bad year?
+:::
+
 ::: {.notes}
 How much money does an insurer need to hold for the bad year?
 :::
@@ -840,6 +874,10 @@ are global: the more unrelated risks they hold, the less capital each risk needs
 :::
 
 # [5]{.num} Reinsurance {#s5-reinsurance .opener}
+
+::: {.question}
+How does an insurer pass the worst of its risk on?
+:::
 
 ::: {.notes}
 How does an insurer pass the worst of its risk on?
@@ -1218,6 +1256,10 @@ When a big catastrophe year eats into this capital, reinsurance prices rise, and
 
 # [6]{.num} Price {#s6-price .opener}
 
+::: {.question}
+What goes into the price of a policy, and who gets a share of it?
+:::
+
 ::: {.notes}
 What goes into the price of a policy, and who gets a share of it?
 :::
@@ -1361,6 +1403,10 @@ reinsurance prices and the split of costs are illustrative.
 :::
 
 # [7]{.num} Reserves {#s7-reserves .opener}
+
+::: {.question}
+How does an insurer account for claims it has not paid yet?
+:::
 
 ::: {.notes}
 How does an insurer account for claims it has not paid yet?
@@ -1531,6 +1577,10 @@ they buy an old book of reserves.
 
 # [8]{.num} The market {#s8-market .opener}
 
+::: {.question}
+How does the market as a whole behave over the years?
+:::
+
 ::: {.notes}
 How does the market as a whole behave over the years?
 :::
@@ -1658,7 +1708,17 @@ Their value chains differ too: life cover is often sold through advisers, and he
 through an employer or the state.
 :::
 
-# One loop {#one-loop .closing data-tag="SIMULATED · cycle ILLUSTRATIVE"}
+# Recap {#recap .opener .no-num}
+
+::: {.question}
+How does it all fit together?
+:::
+
+::: {.notes}
+How does it all fit together?
+:::
+
+## One loop {#one-loop .closing data-tag="SIMULATED · cycle ILLUSTRATIVE"}
 
 ```{r loop}
 # Six thumbnails, each redrawn from the objects behind the full charts (the cycle is a stylised
@@ -1764,7 +1824,7 @@ prices fall again. That is the cycle, drawn here as a stylised wave, and it feed
 much risk insurers can afford to carry, and round we go.
 :::
 
-# Questions? {#questions .closing}
+## Questions? {#questions .closing}
 
 ::: {.repo-link}
 Slides and code: [github.com/kaybenleroll/insurance_101](https://github.com/kaybenleroll/insurance_101)
