@@ -6,7 +6,7 @@ IMAGE     := "localhost/insurance101:r4.6.2"
 DECKTAPE  := "docker.io/astefanutti/decktape:3.12.0"
 SLIDE_SIZE := "1920x1080"
 # Slides in index.html, counting the title slide and every section opener. Change it with the deck.
-EXPECTED_SLIDES := "37"
+EXPECTED_SLIDES := "38"
 WORKDIR   := "/home/rstudio/work"
 PWD       := `pwd`
 HOST_UID  := `id -u`
@@ -147,6 +147,36 @@ check html="index.html":
     echo "ok:   navigation check fails the linear and grid test renders and passes the vertical one"
   fi
 
+  # Columns: every top-level section is a plain wrapper (not itself a slide) holding a top slide and at
+  # least one slide beneath it. Reads the stream of section tags on stdin; prints one line per problem
+  # and the column count last.
+  column_problems() {
+    awk '
+      /^<section/ {
+        d++; s = ($0 ~ /class="([^"]* )?slide( [^"]*)?"/)
+        if (d == 1) { cols++; n = 0; if (s) print "column " cols " is a lone slide, not a stack" }
+        if (d == 2 && s) n++
+        next
+      }
+      /^<\/section>/ {
+        if (d == 1 && n < 2) print "column " cols " has " n " nested slides, needs a top slide and one beneath"
+        d--
+      }
+      END { print "columns " cols + 0 }'
+  }
+  columns_ok() {
+    local out
+    out=$(column_problems)
+    [[ "$(grep -c -v '^columns ' <<< "$out")" -eq 0 && "$(tail -n 1 <<< "$out")" == "columns 10" ]]
+  }
+  # For the canary: delete every slide beneath the top one in the first column, keeping the wrapper.
+  strip_first_column() {
+    awk '
+      /^<section/ { d++; if (d == 1) { cols++; k = 0 } if (d == 2 && ++k > 1 && cols == 1) skip = 1 }
+      !skip { print }
+      /^<\/section>/ { if (d == 2) skip = 0; d-- }'
+  }
+
   # grep returns 0 on a match, 1 on no match and 2 on error; only 1 is a pass.
   scan() {
     local label="$1" pat="$2"; shift 2
@@ -193,6 +223,15 @@ check html="index.html":
       echo "ok:   every figure has one tag, source or diagram mark; 3 diagrams"
     else
       tag_problems <<< "$stream" | sed 's/^/FAIL: /'; fail=1
+    fi
+    if columns_ok < <(strip_first_column <<< "$stream"); then
+      echo "FAIL: column check passes a column with nothing beneath its top slide"; exit 1
+    fi
+    echo "ok:   column check fails a column with nothing beneath its top slide"
+    if columns_ok <<< "$stream"; then
+      echo "ok:   10 columns, each a top slide with at least one slide beneath"
+    else
+      column_problems <<< "$stream" | sed 's/^/FAIL: /'; fail=1
     fi
   fi
 

@@ -6,9 +6,9 @@ and R.
 
 Slides: https://kaybenleroll.github.io/insurance_101/
 
-The deck is in eight sections. → and ← move between sections, ↓ and ↑ move through the detail of one
-section, and Space (or a presentation clicker) steps through every slide in order. Press Esc for an
-overview of the whole deck.
+The deck is in eight sections, with an opening column before them and a recap after. → and ← move
+between sections, ↓ and ↑ move through the detail of one section, and Space (or a presentation
+clicker) steps through every slide in order. Press Esc for an overview of the whole deck.
 
 ## Building
 

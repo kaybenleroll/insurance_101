@@ -42,38 +42,55 @@
   margin-bottom: 12px;
 }
 
+/* The question each opener answers: one small muted line under the name. */
+.reveal .slides section.opener .question {
+  font-size: 40px;
+  color: #A0A0A0;
+  text-align: left;
+  margin-top: 16px;
+}
+.reveal .slides section.opener .question p {
+  margin: 0;
+}
+/* An opener without a number (Recap): its name sits level with the numbered names (the number's
+   220px and 12px margin). */
+.reveal .slides section.opener.no-num h1 {
+  margin-top: 482px;
+}
+
 /* Section label: small, spaced capitals above the heading, on every content slide of a section. */
 .reveal .slides section[data-section]::before {
   content: attr(data-section);
   display: block;
   font-family: "Source Sans Pro", "Open Sans", Helvetica, sans-serif;
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: #E7AD52;
   margin: 0 0 14px 0;
 }
-/* Slides outside a section (hook, map, One loop, Questions) keep an empty label line, so their
-   headings sit at the same height as every other heading. */
-.reveal .slides section.slide:not([data-section]):not(.opener)::before {
+/* Content slides outside a section (hook, map, One loop) keep an empty label line, so their headings
+   sit at the same height as every other heading. The title and Questions slides place their own. */
+.reveal .slides section.slide:not([data-section]):not(.opener):not(#title-slide):not(#questions)::before {
   content: "\00a0";
   display: block;
   font-family: "Source Sans Pro", "Open Sans", Helvetica, sans-serif;
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 600;
   letter-spacing: 0.16em;
   margin: 0 0 14px 0;
 }
 
 /* SIMULATED / ILLUSTRATIVE tags and real-data source lines: one fixed place, bottom right, quiet
-   but legible. A slide carries one or the other, never both. */
+   but legible. A slide carries one or the other, never both. The right inset keeps them clear of the
+   left arrow, which is sized in screen pixels and so reaches further in on small 16:10 windows. */
 .reveal .slides section[data-tag]::after {
   content: attr(data-tag);
   position: absolute;
-  right: 128px;
+  right: 216px;
   bottom: 30px;
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 700;
   letter-spacing: 0.14em;
   color: #F0E442;
@@ -82,9 +99,9 @@
 .reveal .slides section[data-source]::after {
   content: attr(data-source);
   position: absolute;
-  right: 128px;
+  right: 216px;
   bottom: 30px;
-  font-size: 20px;
+  font-size: 24px;
   color: #A0A0A0;
 }
 
@@ -97,34 +114,67 @@
   margin: 0 auto;
 }
 
-/* Title slide: left aligned like every other slide. Placed with padding rather than flexbox, so its
-   overview thumbnail sits where the others do. */
-.reveal .slides > section#title-slide {
+/* Title slide (hand-written, so that the hook and the map can sit beneath it) and its closing twin,
+   Questions: left aligned, large heading at one position. Placed with padding rather than flexbox,
+   so the overview thumbnails sit where the others do. */
+.reveal .slides section#title-slide,
+.reveal .slides section#questions {
   padding: 300px 128px 64px 128px;
-  text-align: left;
 }
-.reveal #title-slide h1.title {
+.reveal .slides section#title-slide h1,
+.reveal .slides section#questions h2 {
   font-size: 128px;
   font-weight: 700;
   letter-spacing: -0.01em;
-  text-align: left;
   margin: 0 0 24px 0;
+}
+.reveal #title-slide .subtitle,
+.reveal #title-slide .byline,
+.reveal #title-slide .how {
+  text-align: left;
+}
+.reveal #title-slide .subtitle p,
+.reveal #title-slide .byline p,
+.reveal #title-slide .how p {
+  margin: 0;
 }
 .reveal #title-slide .subtitle {
   color: #E7AD52;
   font-size: 48px;
-  text-align: left;
   margin: 0 0 56px 0;
 }
-.reveal #title-slide .quarto-title-authors,
-.reveal #title-slide .quarto-title-author {
-  justify-content: flex-start;
-  text-align: left;
-  padding: 0;
-}
-.reveal #title-slide .quarto-title-author-name {
+.reveal #title-slide .byline {
   color: #A0A0A0;
   font-size: 36px;
+}
+/* The only on-screen navigation help: lower left, clear of the menu button and the slide number. */
+.reveal #title-slide .how {
+  position: absolute;
+  left: 128px;
+  bottom: 64px;
+  color: #909090;
+  font-size: 26px;
+}
+/* Its arrows are drawn here, so spacing and shape do not depend on a fallback font. The characters
+   stay in the text, at zero size. */
+.reveal #title-slide .how .arrow {
+  display: inline-block;
+  overflow: hidden;
+  font-size: 0;
+  margin: 0 1px;
+  background: #909090;
+}
+.reveal #title-slide .how .arrow.down {
+  width: 14px;
+  height: 20px;
+  vertical-align: -1px;
+  clip-path: polygon(5.9px 0, 8.1px 0, 8.1px 15.34px, 11.72px 11.72px, 13.28px 13.28px, 7px 19.56px, 0.72px 13.28px, 2.28px 11.72px, 5.9px 15.34px);
+}
+.reveal #title-slide .how .arrow.right {
+  width: 20px;
+  height: 14px;
+  vertical-align: 2px;
+  clip-path: polygon(0 5.9px, 0 8.1px, 15.34px 8.1px, 11.72px 11.72px, 13.28px 13.28px, 19.56px 7px, 13.28px 0.72px, 11.72px 2.28px, 15.34px 5.9px);
 }
 
 /* Closing slide: the repository link. */
