@@ -24,10 +24,14 @@ okabe_ito <- c(
   blue           = "#0072B2"
 )
 
-# Base sizes (in points) chosen to stay legible when a figure fills a 1920x1080 slide.
-deck_base_size  <- 22
-deck_label_size <- 7     # geom_text()/geom_label() size, in mm (ggplot2 units): about 20pt
+# Sizes for a 13 x 6.2 in figure at 128 dpi shown 1:1 on the 1920 x 1080 slide, where 1 pt is
+# about 1.8 px. Base 16 pt is about 28 px (axis text about 26 px); text geoms are sized in mm:
+# 6.4 mm is about 32 px (direct labels) and 9.5 mm about 48 px (the one key number).
+deck_base_size  <- 16
+deck_label_size <- 6.4
+deck_big_size   <- 9.5
 
+# No gridlines, axis titles or legends by default: charts label their marks directly.
 theme_deck <- function(base_size = deck_base_size, base_family = "") {
   theme_minimal(base_size = base_size, base_family = base_family) +
     theme(
@@ -37,15 +41,17 @@ theme_deck <- function(base_size = deck_base_size, base_family = "") {
       legend.key        = element_rect(fill = "transparent", colour = NA),
       strip.background  = element_rect(fill = "transparent", colour = NA),
       text              = element_text(colour = deck_fg),
-      axis.text         = element_text(colour = deck_fg, size = rel(0.9)),
+      axis.text         = element_text(colour = deck_muted, size = rel(0.9)),
+      axis.title        = element_blank(),
       strip.text        = element_text(colour = deck_fg, face = "bold"),
       plot.title        = element_text(colour = deck_fg, face = "bold", size = rel(1.2)),
       plot.subtitle     = element_text(colour = deck_muted),
       plot.caption      = element_text(colour = deck_muted, size = rel(0.75), hjust = 1),
-      panel.grid.major  = element_line(colour = deck_grid, linewidth = 0.4),
+      panel.grid.major  = element_blank(),
       panel.grid.minor  = element_blank(),
       axis.ticks        = element_blank(),
-      legend.position   = "top"
+      plot.margin       = margin(8, 8, 8, 8),
+      legend.position   = "none"
     )
 }
 
@@ -75,11 +81,9 @@ use_deck_theme <- function() {
   invisible(NULL)
 }
 
-# Small source line for real-data slides, e.g. caption = deck_source_caption("NAIC", 2025).
+# Source line for real-data slides, e.g. deck_source_caption("NAIC", 2025). Charts carry no tags
+# or sources: each slide sets `data-tag`, `data-source` or `data-figure="diagram"` on its heading,
+# and styles.css shows it in a fixed footer slot.
 deck_source_caption <- function(source, data_year) {
   sprintf("Source: %s, %s data", source, data_year)
 }
-
-# Visible labels for charts that do not show published figures.
-deck_label_simulated    <- "SIMULATED"
-deck_label_illustrative <- "ILLUSTRATIVE"

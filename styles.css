@@ -1,27 +1,94 @@
-/* Insurance 101: small adjustments to the Reveal.js `night` theme. */
+/* Insurance 101: adjustments to the Reveal.js `night` theme on a 1920 x 1080 canvas. Quiet type,
+   fixed margins, tags and sources outside the charts. */
 
-/* Slide headings: short, sentence case, sized so a full-width figure still fits beneath. */
-.reveal h2 {
-  font-size: 1.45em;
-  text-transform: none;
-  letter-spacing: 0;
-  margin-bottom: 0.15em;
+/* Every slide fills the canvas with the same padding, so headings sit at one height. Quarto gives
+   level-1 slides Reveal's `center` class; with a full-height slide there is nothing to centre. */
+.reveal .slides > section,
+.reveal .slides > section > section {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 72px 128px 64px 128px;
+}
+.reveal .slides > section.stack {
+  padding: 0;
 }
 
-/* Title slide. */
-.reveal #title-slide .title {
-  font-size: 2.6em;
+/* Headings: one line, sentence case, medium weight, left aligned. Section openers aside, level 1
+   and level 2 look the same; the section label above says where you are. */
+.reveal .slides section h1,
+.reveal .slides section h2 {
+  font-size: 60px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
   text-transform: none;
+  text-align: left;
+  color: #EEEEEE;
+  margin: 0 0 28px 0;
 }
-.reveal #title-slide .subtitle {
+
+/* Section openers: a big amber number above the section name, nothing else on the slide. */
+.reveal .slides section.opener h1 {
+  margin-top: 250px;
+  font-size: 120px;
+  font-weight: 700;
+  line-height: 1.05;
+}
+.reveal .slides section.opener h1 .num {
+  display: block;
   color: #E7AD52;
-  font-size: 1.2em;
+  font-size: 220px;
+  line-height: 1;
+  margin-bottom: 12px;
 }
-.reveal #title-slide .quarto-title-author-name {
+
+/* Section label: small, spaced capitals above the heading, on every content slide of a section. */
+.reveal .slides section[data-section]::before {
+  content: attr(data-section);
+  display: block;
+  font-family: "Source Sans Pro", "Open Sans", Helvetica, sans-serif;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #E7AD52;
+  margin: 0 0 14px 0;
+}
+/* Slides outside a section (hook, map, One loop, Questions) keep an empty label line, so their
+   headings sit at the same height as every other heading. */
+.reveal .slides section.slide:not([data-section]):not(.opener)::before {
+  content: "\00a0";
+  display: block;
+  font-family: "Source Sans Pro", "Open Sans", Helvetica, sans-serif;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  margin: 0 0 14px 0;
+}
+
+/* SIMULATED / ILLUSTRATIVE tags and real-data source lines: one fixed place, bottom right, quiet
+   but legible. A slide carries one or the other, never both. */
+.reveal .slides section[data-tag]::after {
+  content: attr(data-tag);
+  position: absolute;
+  right: 128px;
+  bottom: 30px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #F0E442;
+  opacity: 0.8;
+}
+.reveal .slides section[data-source]::after {
+  content: attr(data-source);
+  position: absolute;
+  right: 128px;
+  bottom: 30px;
+  font-size: 20px;
   color: #A0A0A0;
 }
 
-/* Figures sit flush under the heading, centred. */
+/* Figures: centred, no extra margin. */
 .reveal .cell-output-display {
   margin: 0;
   text-align: center;
@@ -30,19 +97,53 @@
   margin: 0 auto;
 }
 
+/* Title slide: left aligned like every other slide. Placed with padding rather than flexbox, so its
+   overview thumbnail sits where the others do. */
+.reveal .slides > section#title-slide {
+  padding: 300px 128px 64px 128px;
+  text-align: left;
+}
+.reveal #title-slide h1.title {
+  font-size: 128px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-align: left;
+  margin: 0 0 24px 0;
+}
+.reveal #title-slide .subtitle {
+  color: #E7AD52;
+  font-size: 48px;
+  text-align: left;
+  margin: 0 0 56px 0;
+}
+.reveal #title-slide .quarto-title-authors,
+.reveal #title-slide .quarto-title-author {
+  justify-content: flex-start;
+  text-align: left;
+  padding: 0;
+}
+.reveal #title-slide .quarto-title-author-name {
+  color: #A0A0A0;
+  font-size: 36px;
+}
+
 /* Closing slide: the repository link. */
 .reveal .repo-link {
-  font-size: 0.7em;
+  font-size: 40px;
   color: #A0A0A0;
-  text-align: center;
-  margin-top: 0.2em;
+  text-align: left;
+  margin-top: 48px;
 }
 .reveal .repo-link a {
   color: #E7AD52;
 }
 
-/* A smaller heading for a slide whose title would otherwise wrap. */
-.reveal section.small-title h2,
-.reveal h2.small-title {
-  font-size: 1.25em;
+/* Slide number: small and muted, bottom left, clear of the navigation arrows at bottom right. */
+.reveal .slide-number {
+  right: auto !important;
+  left: 72px !important;
+  bottom: 14px !important;
+  font-size: 20px;
+  background: transparent;
+  color: #909090;
 }
