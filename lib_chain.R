@@ -1,25 +1,24 @@
 # The insurance value chain: the recurring diagram that is the backbone of the deck.
 #
-# chain_plot() draws the whole chain (the "Who's who" slide and the closing slide). chain_strip()
-# draws a compact version of the risk-carrying row for the top of a slide, with the stages under
-# discussion in orange and the rest dimmed. chain_slide() stacks a strip above a chart.
+# chain_line() draws the simplest form: the eight tiles that carry risk, one premium arrow along
+# the top and one claims arrow back (the chain section's first slide). chain_plot() draws the whole
+# chain with its oversight and support tiles (the "Who's who" slide).
 #
 # Full layout, top to bottom (left to right = the direction premium and risk travel):
 #   oversight bands   Rating agencies (over Insurer..Retrocession)
 #                     Regulators      (over Broker..Retrocession)
-#   ribbon            premium + risk, tapering: each link keeps a slice
+#   ribbon            premium + risk, tapering as each link keeps a slice
 #   main row          Customer > Broker / agent > MGA (optional) > Insurer > Reinsurance broker
 #                     > Reinsurer > Retrocession
 #   capital band      ILS investors (cat bonds), under Insurer..Retrocession, arrows up
-#   support row       Claims handlers / TPAs, Catastrophe modellers, Run-off buyers
+#   support row       Claims handlers, Catastrophe modellers, Run-off buyers (muted outline)
 #   claims arrow      claims money flows back, right to left
 # Tiles are rounded rectangles with fixed sizes chosen so the longest label fits at the font sizes
 # used here; the layout is fitted to the deck's 12 x 6.1 in figure.
 #
-# Node keys (the `highlight` argument of both functions):
-#   strip and full:  "customer", "broker", "mga", "insurer", "rebroker", "reinsurer", "retro", "ils"
-#   full only:       "ratings", "regulators", "tpa", "catmod", "runoff"
-# e.g. chain_slide(c("insurer", "rebroker", "reinsurer"), my_chart)
+# Node keys (the `highlight` argument of chain_plot()):
+#   "customer", "broker", "mga", "insurer", "rebroker", "reinsurer", "retro", "ils",
+#   "ratings", "regulators", "tpa", "catmod", "runoff"
 #
 # Needs lib_theme.R sourced first (colours and fonts).
 
@@ -27,7 +26,6 @@ library(ggplot2)
 library(ggforce)
 library(dplyr)
 library(tibble)
-library(cowplot)
 
 chain_font <- "TeX Gyre Heros"
 
@@ -45,22 +43,9 @@ chain_nodes <- tribble(
   "reinsurer",  "Reinsurer",                  "",                                "main",      6,    1.95, 0.94, 0.74,
   "retro",      "Retrocession",               "reinsurers'\nreinsurers",         "main",      7,    1.95, 0.94, 0.74,
   "ils",        "ILS investors (cat bonds)",  "insurance-linked securities",     "ils",       5.5,  0.98, 3.96, 0.46,
-  "tpa",        "Claims handlers / TPAs",     "third-party administrators",      "support",   1.5,  0.22, 1.90, 0.46,
+  "tpa",        "Claims handlers",            "",                                "support",   1.5,  0.22, 1.90, 0.46,
   "catmod",     "Catastrophe modellers",      "",                                "support",   4.0,  0.22, 1.90, 0.46,
   "runoff",     "Run-off buyers",             "",                                "support",   6.25, 0.22, 1.90, 0.46
-)
-
-# Strip nodes: one-line labels, the risk-carrying row plus the capital band under it.
-chain_strip_nodes <- tribble(
-  ~id,          ~label,             ~kind,      ~x,  ~y,   ~w,   ~h,
-  "customer",   "Customer",         "main",     1,   1.00, 0.88, 0.50,
-  "broker",     "Broker",           "main",     2,   1.00, 0.88, 0.50,
-  "mga",        "MGA",              "optional", 3,   1.00, 0.88, 0.50,
-  "insurer",    "Insurer",          "main",     4,   1.00, 0.88, 0.50,
-  "rebroker",   "Reins. broker",    "main",     5,   1.00, 0.88, 0.50,
-  "reinsurer",  "Reinsurer",        "main",     6,   1.00, 0.88, 0.50,
-  "retro",      "Retro",            "main",     7,   1.00, 0.88, 0.50,
-  "ils",        "ILS / cat bonds",  "ils",      5.5, 0.35, 3.88, 0.34
 )
 
 chain_check_keys <- function(highlight, nodes) {
@@ -95,24 +80,28 @@ chain_style <- function(nodes, highlight) {
         state == "hi"       ~ okabe_ito[["orange"]],
         state == "dim"      ~ "#5C5C5C",
         kind == "ils"       ~ okabe_ito[["yellow"]],
-        kind %in% c("band", "support") ~ deck_muted,
+        kind == "support"   ~ "#5C5C5C",
+        kind == "band"      ~ deck_muted,
         TRUE                ~ okabe_ito[["sky_blue"]]
       ),
       fill = case_when(
         state == "hi"       ~ okabe_ito[["orange"]],
         state == "dim"      ~ "#1C1C1C",
         kind == "ils"       ~ "#2B2A12",
-        kind %in% c("band", "support") ~ "#202020",
+        kind == "support"   ~ deck_bg,
+        kind == "band"      ~ "#202020",
         TRUE                ~ "#1E2A36"
       ),
       text_colour = case_when(
         state == "hi"       ~ deck_bg,
         state == "dim"      ~ "#B8B8B8",
+        kind == "support"   ~ deck_muted,
         TRUE                ~ deck_fg
       ),
       sub_colour = case_when(
         state == "hi"       ~ deck_bg,
         state == "dim"      ~ "#8A8A8A",
+        kind == "support"   ~ "#8A8A8A",
         TRUE                ~ "#DADADA"
       ),
       linetype = if_else(kind == "optional", "22", "solid")
@@ -133,11 +122,12 @@ chain_text_pos <- function(nodes, lh_label, lh_sub) {
 
 # The full value chain.
 #   highlight: NULL lights everything; otherwise a vector of node keys (see the header) to highlight.
-chain_plot <- function(highlight = NULL, label_size = 5.0) {
+chain_plot <- function(highlight = NULL, label_size = 6.2) {
   chain_check_keys(highlight, chain_nodes)
   sub_size <- label_size * 0.9
+  # Line heights in data units, in proportion to the text size (fitted at 5.4 mm).
   nodes <- chain_style(chain_nodes, highlight) |>
-    chain_text_pos(lh_label = 0.165, lh_sub = 0.125)
+    chain_text_pos(lh_label = 0.165 * label_size / 5.4, lh_sub = 0.125 * label_size / 5.4)
   tiles <- chain_tiles(nodes) |>
     left_join(select(nodes, id, fill, border, linetype), by = "id")
   subs <- filter(nodes, sub != "")
@@ -162,25 +152,20 @@ chain_plot <- function(highlight = NULL, label_size = 5.0) {
   ils <- filter(nodes, id == "ils")
   main_h <- nodes$h[nodes$id == "insurer"]
   capital <- tibble(x = c(4, 6, 7), y = ils$y + ils$h / 2 + 0.02, yend = 1.95 - main_h / 2 - 0.03)
-  mga <- filter(nodes, id == "mga")
 
   ggplot() +
     geom_polygon(data = ribbon, aes(px, py), fill = okabe_ito[["blue"]], colour = NA) +
     geom_polygon(data = ribbon_head, aes(px, py), fill = okabe_ito[["blue"]], colour = NA) +
-    annotate("text", x = 0.62, y = ribbon_y + 0.25, label = "premium + risk", hjust = 0,
+    annotate("text", x = 0.62, y = ribbon_y + 0.27, label = "premium + risk", hjust = 0,
              colour = deck_fg, family = chain_font, fontface = "bold", size = label_size) +
-    annotate("text", x = 7.42, y = ribbon_y + 0.21, label = "each link keeps a slice", hjust = 1,
-             colour = deck_fg, family = chain_font, size = label_size * 0.9) +
     geom_segment(data = capital, aes(x = x, xend = x, y = y, yend = yend),
                  colour = okabe_ito[["yellow"]], linewidth = 1.1,
                  arrow = grid::arrow(length = grid::unit(3.2, "mm"), type = "closed")) +
     annotate("segment", x = c0, xend = c1 + 0.02, y = claims_y, yend = claims_y,
              colour = okabe_ito[["vermillion"]], linewidth = 1.6, linetype = "42") +
     geom_polygon(data = claims_head, aes(px, py), fill = okabe_ito[["vermillion"]], colour = NA) +
-    annotate("text", x = 4, y = claims_y - 0.24, label = "claims", colour = okabe_ito[["vermillion"]],
+    annotate("text", x = 4, y = claims_y - 0.26, label = "claims", colour = okabe_ito[["vermillion"]],
              family = chain_font, fontface = "bold", size = label_size) +
-    annotate("text", x = mga$x, y = mga$y - mga$h / 2 - 0.15, label = "optional: underwrites for an insurer",
-             colour = deck_fg, family = chain_font, size = sub_size, hjust = 0.62) +
     geom_shape(data = tiles, aes(px, py, group = id, fill = fill, colour = border, linetype = linetype),
                radius = grid::unit(7, "pt"), linewidth = 0.9) +
     geom_text(data = nodes, aes(x = x, y = y_label, label = label, colour = text_colour),
@@ -194,39 +179,49 @@ chain_plot <- function(highlight = NULL, label_size = 5.0) {
     theme_deck_void()
 }
 
-# Compact strip for the top of a slide: one-line labels, the highlighted stages in orange, no
-# oversight or support tiles.
-chain_strip <- function(highlight, label_size = 5.2) {
-  chain_check_keys(highlight, chain_strip_nodes)
-  nodes <- chain_style(chain_strip_nodes, highlight)
+# The chain in its simplest form, at full-slide size: the seven links of the main row and the ILS
+# band under the insurer..retrocession links that it backs, one premium + risk arrow left to right
+# above them and one claims arrow back below. Fitted to the deck's 13 x 6.2 in figure.
+chain_line <- function(label_size = 5.8) {
+  row_y <- 1.75; row_h <- 0.95; row_w <- 0.9
+  nodes <- tribble(
+    ~id,          ~label,                       ~kind,      ~x,   ~y,    ~w,    ~h,
+    "customer",   "Customer",                   "main",     1,    row_y, row_w, row_h,
+    "broker",     "Broker /\nagent",            "main",     2,    row_y, row_w, row_h,
+    "mga",        "MGA",                        "optional", 3,    row_y, row_w, row_h,
+    "insurer",    "Insurer",                    "main",     4,    row_y, row_w, row_h,
+    "rebroker",   "Reinsurance\nbroker",        "main",     5,    row_y, row_w, row_h,
+    "reinsurer",  "Reinsurer",                  "main",     6,    row_y, row_w, row_h,
+    "retro",      "Retrocession",               "main",     7,    row_y, row_w, row_h,
+    "ils",        "ILS investors (cat bonds)",  "ils",      5.5,  0.78,  3.9,   0.5
+  ) |>
+    chain_style(highlight = NULL)
   tiles <- chain_tiles(nodes) |>
     left_join(select(nodes, id, fill, border, linetype), by = "id")
-  main <- filter(nodes, kind != "ils")
-  ils  <- filter(nodes, id == "ils")
-  arrows <- tibble(x = main$x[-nrow(main)] + main$w[1] / 2 + 0.02,
-                   xend = main$x[-1] - main$w[1] / 2 - 0.02)
-  capital <- tibble(x = c(4, 6, 7), y = ils$y + ils$h / 2 + 0.01, yend = 1 - main$h[1] / 2 - 0.02)
-  ils_col <- if (ils$state == "dim") "#5C5C5C" else okabe_ito[["yellow"]]
+  premium_y <- row_y + row_h / 2 + 0.32
+  claims_y  <- 0.78 - 0.25 - 0.32
+  arrow_head <- grid::arrow(length = grid::unit(7, "mm"), type = "closed")
 
   ggplot() +
-    geom_segment(data = arrows, aes(x = x, xend = xend, y = 1, yend = 1),
-                 colour = okabe_ito[["blue"]], linewidth = 0.9,
-                 arrow = grid::arrow(length = grid::unit(2.2, "mm"), type = "closed")) +
-    geom_segment(data = capital, aes(x = x, xend = x, y = y, yend = yend),
-                 colour = ils_col, linewidth = 0.7,
-                 arrow = grid::arrow(length = grid::unit(1.8, "mm"), type = "closed")) +
+    annotate("segment", x = 0.55, xend = 7.45, y = premium_y, yend = premium_y,
+             colour = okabe_ito[["blue"]], linewidth = 3, arrow = arrow_head) +
+    annotate("text", x = 0.55, y = premium_y + 0.24, label = "premium + risk", hjust = 0,
+             colour = okabe_ito[["sky_blue"]], family = chain_font, fontface = "bold", size = label_size) +
+    # Dashed shaft, solid head: a dashed line would break up its own arrowhead.
+    annotate("segment", x = 7.45, xend = 0.85, y = claims_y, yend = claims_y,
+             colour = okabe_ito[["vermillion"]], linewidth = 2.2, linetype = "42") +
+    annotate("segment", x = 0.9, xend = 0.55, y = claims_y, yend = claims_y,
+             colour = okabe_ito[["vermillion"]], linewidth = 2.2, arrow = arrow_head) +
+    annotate("text", x = 0.55, y = claims_y - 0.24, label = "claims", hjust = 0,
+             colour = okabe_ito[["vermillion"]], family = chain_font, fontface = "bold", size = label_size) +
     geom_shape(data = tiles, aes(px, py, group = id, fill = fill, colour = border, linetype = linetype),
-               radius = grid::unit(5, "pt"), linewidth = 0.7) +
+               radius = grid::unit(9, "pt"), linewidth = 1.1) +
     geom_text(data = nodes, aes(x = x, y = y, label = label, colour = text_colour),
-              family = chain_font, fontface = "bold", size = label_size) +
+              family = chain_font, fontface = "bold", size = label_size, lineheight = 0.9) +
     scale_fill_identity() +
     scale_colour_identity() +
     scale_linetype_identity() +
-    coord_cartesian(xlim = c(0.5, 7.5), ylim = c(0.12, 1.3), expand = FALSE, clip = "off") +
+    coord_cartesian(xlim = c(0.45, 7.55), ylim = c(claims_y - 0.45, premium_y + 0.45), expand = FALSE,
+                    clip = "off") +
     theme_deck_void()
-}
-
-# A chart with the chain strip above it.
-chain_slide <- function(highlight, chart, rel_heights = c(1, 3)) {
-  plot_grid(chain_strip(highlight), chart, ncol = 1, rel_heights = rel_heights)
 }

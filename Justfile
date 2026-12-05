@@ -5,6 +5,8 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 IMAGE     := "localhost/insurance101:r4.6.2"
 DECKTAPE  := "docker.io/astefanutti/decktape:3.12.0"
 SLIDE_SIZE := "1920x1080"
+# Slides in index.html, counting the title slide and every section opener. Change it with the deck.
+EXPECTED_SLIDES := "37"
 WORKDIR   := "/home/rstudio/work"
 PWD       := `pwd`
 HOST_UID  := `id -u`
@@ -97,6 +99,54 @@ check html="index.html":
   c="gh"; c+="p_ABCDEFGHIJ0123456789";              canary "GitHub token" "$token_pat" "$c"
   c="-----BEGIN RSA PRIV"; c+="ATE KEY-----";       canary "private key" "$key_pat" "$c"
 
+  # Navigation: Quarto writes `navigation-mode: vertical` as navigationMode: 'default' in the deck's
+  # config (single quotes; reveal.js's own bundled literals use double quotes and are in every render).
+  nav_ok() {
+    grep -q -a "navigationMode: 'default'" "$1" && ! grep -q -a -E "navigationMode: '(grid|linear)'" "$1"
+  }
+
+  # Tags: every slide with an embedded figure carries exactly one of data-tag, data-source and
+  # data-figure="diagram", and no section carries both a tag and a source. Reads the stream of section
+  # tags and images on stdin; prints one line per problem and the diagram count last.
+  tag_problems() {
+    awk '
+      /^<section/ {
+        d++; slide[d] = ($0 ~ /id="title-slide"/ || $0 ~ /class="([^"]* )?slide( [^"]*)?"/)
+        tag[d] = ($0 ~ / data-tag="/); src[d] = ($0 ~ / data-source="/)
+        dia[d] = ($0 ~ / data-figure="diagram"/); img[d] = 0
+        id[d] = $0; sub(/^<section id="/, "", id[d]); sub(/".*/, "", id[d])
+        if (tag[d] && src[d]) print "section " id[d] " has both data-tag and data-source"
+        diagrams += dia[d]; next
+      }
+      /^<img/ { img[d] = 1; next }
+      /^<\/section>/ {
+        if (slide[d] && img[d] && tag[d] + src[d] + dia[d] != 1)
+          print "slide " id[d] " has a figure but not exactly one of data-tag, data-source, data-figure=\"diagram\""
+        d--
+      }
+      END { print "diagrams " diagrams + 0 }'
+  }
+  tag_stream() { grep -o -a -E '<section[^>]*>|<img |</section>' "$1"; }
+  tags_ok() {
+    local out
+    out=$(tag_problems)
+    [[ "$(grep -c -v '^diagrams ' <<< "$out")" -eq 0 && "$(tail -n 1 <<< "$out")" == "diagrams 3" ]]
+  }
+
+  # Positive controls for the navigation and tag checks: each must fail on a broken input.
+  c="navigationMode: 'li"; c+="near'"
+  if nav_ok <(printf '%s\n' "$c"); then echo "FAIL: navigation check passes a linear deck"; exit 1; fi
+  c="navigationMode: 'default'"
+  if ! nav_ok <(printf '%s\n' "$c"); then echo "FAIL: navigation check fails a vertical deck"; exit 1; fi
+  echo "ok:   navigation check tells vertical from linear"
+  mech=.scratch/redesign/mech
+  if [[ -f "$mech/mech-linear.html" && -f "$mech/mech-grid.html" && -f "$mech/mech-vertical.html" ]]; then
+    if nav_ok "$mech/mech-linear.html" || nav_ok "$mech/mech-grid.html" || ! nav_ok "$mech/mech-vertical.html"; then
+      echo "FAIL: navigation check does not tell the linear, grid and vertical test renders apart"; exit 1
+    fi
+    echo "ok:   navigation check fails the linear and grid test renders and passes the vertical one"
+  fi
+
   # grep returns 0 on a match, 1 on no match and 2 on error; only 1 is a pass.
   scan() {
     local label="$1" pat="$2"; shift 2
@@ -124,6 +174,28 @@ check html="index.html":
     fi
   fi
 
+  if nav_ok "$html"; then
+    echo "ok:   $html navigates in sections (navigationMode 'default')"
+  else
+    echo "FAIL: $html does not set navigation-mode: vertical"; fail=1
+  fi
+  if [[ "$html" == "index.html" ]]; then
+    stream=$(tag_stream "$html")
+    # Canaries: drop the first data-tag, or give a tagged slide a source too; both must fail.
+    if tags_ok < <(sed '0,/ data-tag="[^"]*"/s///' <<< "$stream"); then
+      echo "FAIL: tag check passes a slide with its tag removed"; exit 1
+    fi
+    if tags_ok < <(sed '0,/ data-tag="/s// data-source="x" data-tag="/' <<< "$stream"); then
+      echo "FAIL: tag check passes a slide with both a tag and a source"; exit 1
+    fi
+    echo "ok:   tag check fails a missing tag and a tag with a source"
+    if tags_ok <<< "$stream"; then
+      echo "ok:   every figure has one tag, source or diagram mark; 3 diagrams"
+    else
+      tag_problems <<< "$stream" | sed 's/^/FAIL: /'; fail=1
+    fi
+  fi
+
   # 2. Offline export: every slide must load with no network.
   mkdir -p .scratch/check
   rm -f ".scratch/check/${stem}-offline.pdf"
@@ -144,6 +216,9 @@ check html="index.html":
     echo "FAIL: offline export printed '${printed:-none}' slides, expected $expected"; fail=1
   else
     echo "ok:   offline export printed all $printed slides"
+  fi
+  if [[ "$html" == "index.html" && "$expected" -ne {{EXPECTED_SLIDES}} ]]; then
+    echo "FAIL: $html has $expected slides, expected {{EXPECTED_SLIDES}} (EXPECTED_SLIDES)"; fail=1
   fi
 
   # 3. No personal email or secret in tracked or about-to-be-tracked files, the deck or commit metadata.

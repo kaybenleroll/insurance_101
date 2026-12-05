@@ -6,6 +6,10 @@ and R.
 
 Slides: https://kaybenleroll.github.io/insurance_101/
 
+The deck is in eight sections. → and ← move between sections, ↓ and ↑ move through the detail of one
+section, and Space (or a presentation clicker) steps through every slide in order. Press Esc for an
+overview of the whole deck.
+
 ## Building
 
 Everything runs in a container (podman or docker) driven by [just](https://github.com/casey/just):
