@@ -1,0 +1,186 @@
+# Insurance 101 deck: build the image, render, export and check.
+# Every recipe runs under bash with errexit and pipefail, so a failing step fails the recipe.
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+IMAGE     := "localhost/insurance101:r4.6.2"
+DECKTAPE  := "docker.io/astefanutti/decktape:3.12.0"
+SLIDE_SIZE := "1920x1080"
+WORKDIR   := "/home/rstudio/work"
+PWD       := `pwd`
+HOST_UID  := `id -u`
+HOST_GID  := `id -g`
+
+# Sources of index.html, as a fixed list in sorted order, and the command that hashes them. `render`
+# stamps the hash into index.html and `check` recomputes it, so a source changed without a render
+# fails the check (by content, so it also holds on a fresh clone). Add any new source file here.
+SOURCES  := "index.qmd lib_chain.R lib_data.R lib_sim.R lib_theme.R styles.css"
+SRC_HASH := "sha256sum " + SOURCES + " | sha256sum | cut -d ' ' -f 1"
+
+# Container runtime (prefers podman if available)
+OCI := `command -v podman >/dev/null 2>&1 && echo podman || echo docker`
+
+# Run as the host user so rendered files are owned by you
+OCI_FLAGS := if OCI == "podman" { "--userns=keep-id" } else { "-u " + HOST_UID + ":" + HOST_GID }
+MOUNT_Z   := if OCI == "podman" { ":z" } else { "" }
+
+# List available recipes
+default:
+  @just --list
+
+# Build the image
+build:
+  {{OCI}} build -t {{IMAGE}} \
+    --build-arg BUILD_DATE="$(date -u +'%Y-%m-%dT%H:%M:%SZ')" \
+    -f Dockerfile .
+
+# Build the image without the layer cache
+rebuild:
+  {{OCI}} build --no-cache -t {{IMAGE}} \
+    --build-arg BUILD_DATE="$(date -u +'%Y-%m-%dT%H:%M:%SZ')" \
+    -f Dockerfile .
+
+# Render a deck to self-contained HTML (path relative to the repo root)
+render deck="index.qmd":
+  test -f "{{deck}}"
+  {{OCI}} run --rm {{OCI_FLAGS}} \
+    -v "{{PWD}}:{{WORKDIR}}{{MOUNT_Z}}" -w {{WORKDIR}} \
+    {{IMAGE}} \
+    quarto render "{{deck}}" --to revealjs
+  test -s "{{without_extension(deck)}}.html"
+  if [[ "{{deck}}" == "index.qmd" ]]; then hash=$({{SRC_HASH}}); printf '\n<!-- src-sha256: %s -->\n' "$hash" >> index.html; fi
+
+# Export a rendered deck to PDF with decktape, offline, into .scratch/pdf/
+pdf html="index.html":
+  test -s "{{html}}"
+  mkdir -p .scratch/pdf
+  rm -f ".scratch/pdf/{{file_stem(html)}}.pdf"
+  {{OCI}} run --rm --network=none {{OCI_FLAGS}} \
+    -v "{{PWD}}:/slides{{MOUNT_Z}}" \
+    {{DECKTAPE}} \
+    --size {{SLIDE_SIZE}} \
+    "/slides/{{html}}" "/slides/.scratch/pdf/{{file_stem(html)}}.pdf"
+  test -s ".scratch/pdf/{{file_stem(html)}}.pdf"
+
+# Convert the exported PDF to one PNG per slide in .scratch/png/ (host pdftoppm)
+pngs html="index.html":
+  test -s ".scratch/pdf/{{file_stem(html)}}.pdf"
+  mkdir -p .scratch/png
+  rm -f .scratch/png/{{file_stem(html)}}-*.png
+  pdftoppm -png -r 60 ".scratch/pdf/{{file_stem(html)}}.pdf" ".scratch/png/{{file_stem(html)}}"
+  ls .scratch/png/{{file_stem(html)}}-*.png
+
+# Check the deck is self-contained and that no personal email or secret is published
+check html="index.html":
+  #!/usr/bin/env bash
+  set -euo pipefail
+  fail=0
+  html="{{html}}"
+  stem="{{file_stem(html)}}"
+
+  # Patterns are written with bracket expressions so this file never matches itself. All of them
+  # are matched without regard to case.
+  email_pat='cooney[@]|[@]describedata[.]com'
+  secret_pat='(PASS(WORD)?|SECRET|TOKEN|API_?KEY)[[:space:]]*[:=][[:space:]]*[^[:space:]]'
+  token_pat='gh[pousr]_[A-Za-z0-9]{20,}'
+  key_pat='BEGIN [A-Z ]*PRIVATE KEY'
+
+  # Positive controls: prove the patterns can match, so an empty result is meaningful. Canaries are
+  # assembled at run time (so this file holds no match) and use mixed case.
+  canary() {
+    local label="$1" pat="$2" text="$3"
+    grep -qiE -- "$pat" <<< "$text" || { echo "FAIL: $label pattern does not match its canary"; exit 1; }
+    echo "ok:   $label pattern matches its canary"
+  }
+  c="MCooney"; c+="@Example.org";                   canary "email (name)" "$email_pat" "$c"
+  c="someone@"; c+="DescribeData.com";              canary "email (domain)" "$email_pat" "$c"
+  c="Pass"; c+="word = hunter2";                    canary "secret assignment" "$secret_pat" "$c"
+  c="gh"; c+="p_ABCDEFGHIJ0123456789";              canary "GitHub token" "$token_pat" "$c"
+  c="-----BEGIN RSA PRIV"; c+="ATE KEY-----";       canary "private key" "$key_pat" "$c"
+
+  # grep returns 0 on a match, 1 on no match and 2 on error; only 1 is a pass.
+  scan() {
+    local label="$1" pat="$2"; shift 2
+    local rc=0
+    grep -E -i -a -o -n -H -- "$pat" "$@" || rc=$?
+    case "$rc" in
+      0) echo "FAIL: $label"; fail=1 ;;
+      1) echo "ok:   $label" ;;
+      *) echo "FAIL: grep error ($rc) while checking $label"; fail=1 ;;
+    esac
+  }
+
+  # 1. The rendered deck exists and is self-contained.
+  if [[ ! -s "$html" ]]; then
+    echo "FAIL: $html is missing or empty"; exit 1
+  fi
+  scan "no ${stem}_files/ references in $html" "${stem}_files/" "$html"
+  if [[ "$html" == "index.html" ]]; then
+    hash=$({{SRC_HASH}})
+    if [[ "$(tail -n 1 "$html")" == "<!-- src-sha256: $hash -->" ]]; then
+      echo "ok:   $html was rendered from the current sources"
+    else
+      echo "FAIL: $html is stale: its src-sha256 stamp is missing or does not match the sources (run just render)"
+      fail=1
+    fi
+  fi
+
+  # 2. Offline export: every slide must load with no network.
+  mkdir -p .scratch/check
+  rm -f ".scratch/check/${stem}-offline.pdf"
+  log=".scratch/check/${stem}-offline.log"
+  rc=0
+  {{OCI}} run --rm --network=none {{OCI_FLAGS}} \
+    -v "{{PWD}}:/slides{{MOUNT_Z}}" \
+    {{DECKTAPE}} --size {{SLIDE_SIZE}} \
+    "/slides/$html" "/slides/.scratch/check/${stem}-offline.pdf" > "$log" 2>&1 || rc=$?
+  if [[ "$rc" -ne 0 ]]; then
+    cat "$log"; echo "FAIL: offline decktape export exited $rc"; fail=1
+  fi
+  scan "offline export loaded every resource" 'Unable to load resource|ERR_INTERNET_DISCONNECTED|net::ERR_' "$log"
+  printed=$(sed -n 's/.*Printed \([0-9][0-9]*\) slides.*/\1/p' "$log" | tail -n 1)
+  # Count Reveal slides: the title slide plus every section with the `slide` class.
+  expected=$(grep -o -a -E '<section id="title-slide"|<section id="[^"]*" class="[^"]*\bslide\b' "$html" | wc -l)
+  if [[ -z "$printed" || "$expected" -eq 0 || "$printed" -ne "$expected" ]]; then
+    echo "FAIL: offline export printed '${printed:-none}' slides, expected $expected"; fail=1
+  else
+    echo "ok:   offline export printed all $printed slides"
+  fi
+
+  # 3. No personal email or secret in tracked or about-to-be-tracked files, the deck or commit metadata.
+  mapfile -d '' files < <(git ls-files -z --cached --others --exclude-standard)
+  if [[ "${#files[@]}" -eq 0 ]]; then
+    echo "FAIL: no tracked files found"; exit 1
+  fi
+  existing=()
+  for f in "${files[@]}"; do [[ -f "$f" ]] && existing+=("$f"); done
+  scan "no personal email in repository files" "$email_pat" "${existing[@]}"
+  scan "no personal email in $html" "$email_pat" "$html"
+  nonhtml=()
+  for f in "${existing[@]}"; do [[ "$f" == *.html ]] || nonhtml+=("$f"); done
+  scan "no secret assignments in repository files" "$secret_pat" "${nonhtml[@]}"
+  scan "no GitHub token in repository files" "$token_pat" "${existing[@]}"
+  scan "no private key in repository files" "$key_pat" "${existing[@]}"
+  scan "no GitHub token in $html" "$token_pat" "$html"
+  scan "no private key in $html" "$key_pat" "$html"
+
+  authors=$(git log --all --format='%ae %ce')
+  if [[ -z "$authors" ]]; then
+    echo "FAIL: git log returned no commits"; fail=1
+  else
+    scan "no personal email in commit metadata" "$email_pat" <(printf '%s\n' "$authors")
+  fi
+
+  if [[ "$fail" -ne 0 ]]; then
+    echo "check FAILED"; exit 1
+  fi
+  echo "check passed"
+
+# Open a shell in the image with the repository mounted
+shell:
+  {{OCI}} run --rm -it {{OCI_FLAGS}} \
+    -v "{{PWD}}:{{WORKDIR}}{{MOUNT_Z}}" -w {{WORKDIR}} \
+    {{IMAGE}} bash
+
+# Remove render intermediates and exports (keeps the committed index.html)
+clean:
+  rm -rf index_files .quarto .scratch/pdf .scratch/png .scratch/check
