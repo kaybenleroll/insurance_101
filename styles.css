@@ -1,0 +1,48 @@
+/* Insurance 101: small adjustments to the Reveal.js `night` theme. */
+
+/* Slide headings: short, sentence case, sized so a full-width figure still fits beneath. */
+.reveal h2 {
+  font-size: 1.45em;
+  text-transform: none;
+  letter-spacing: 0;
+  margin-bottom: 0.15em;
+}
+
+/* Title slide. */
+.reveal #title-slide .title {
+  font-size: 2.6em;
+  text-transform: none;
+}
+.reveal #title-slide .subtitle {
+  color: #E7AD52;
+  font-size: 1.2em;
+}
+.reveal #title-slide .quarto-title-author-name {
+  color: #A0A0A0;
+}
+
+/* Figures sit flush under the heading, centred. */
+.reveal .cell-output-display {
+  margin: 0;
+  text-align: center;
+}
+.reveal .cell-output-display img {
+  margin: 0 auto;
+}
+
+/* Closing slide: the repository link. */
+.reveal .repo-link {
+  font-size: 0.7em;
+  color: #A0A0A0;
+  text-align: center;
+  margin-top: 0.2em;
+}
+.reveal .repo-link a {
+  color: #E7AD52;
+}
+
+/* A smaller heading for a slide whose title would otherwise wrap. */
+.reveal section.small-title h2,
+.reveal h2.small-title {
+  font-size: 1.25em;
+}
