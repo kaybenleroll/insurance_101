@@ -5,12 +5,12 @@
 # chain with its oversight and support tiles (the "Who's who" slide).
 #
 # Full layout, top to bottom (left to right = the direction premium and risk travel):
-#   oversight bands   Rating agencies (over Insurer..Retrocession)
-#                     Regulators      (over Broker..Retrocession)
+#   oversight bands   Rating agencies (over Insurer..Retrocessionaires)
+#                     Regulators      (over Broker..Retrocessionaires)
 #   ribbon            premium + risk, tapering as each link keeps a slice
 #   main row          Customer > Broker / agent > MGA (optional) > Insurer > Reinsurance broker
-#                     > Reinsurer > Retrocession
-#   capital band      ILS investors (cat bonds), under Insurer..Retrocession, arrows up
+#                     > Reinsurer > Retrocessionaires
+#   capital band      ILS investors (cat bonds), under Insurer..Retrocessionaires, arrows up
 #   support row       Claims handlers, Catastrophe modellers, Run-off buyers (muted outline)
 #   claims arrow      claims money flows back, right to left
 # Tiles are rounded rectangles with fixed sizes chosen so the longest label fits at the font sizes
@@ -30,22 +30,23 @@ library(tibble)
 chain_font <- "TeX Gyre Heros"
 
 # Full diagram nodes. x, y = tile centre; w, h = tile size (data units). `sub` is a smaller second
-# line (acronyms expanded there); `kind` sets the default styling.
+# line (acronyms expanded there); `kind` sets the default styling; `role` is "carrier" (carries risk),
+# "intermediary" (arranges cover, carries none: drawn muted) or "other" (bands and support tiles).
 chain_nodes <- tribble(
-  ~id,          ~label,                       ~sub,                              ~kind,       ~x,   ~y,   ~w,   ~h,
-  "ratings",    "Rating agencies",            "",                                "band",      5.5,  3.62, 3.96, 0.30,
-  "regulators", "Regulators",                 "",                                "band",      4.5,  3.22, 5.96, 0.30,
-  "customer",   "Customer",                   "",                                "main",      1,    1.95, 0.94, 0.74,
-  "broker",     "Broker /\nagent",            "",                                "main",      2,    1.95, 0.94, 0.74,
-  "mga",        "MGA",                        "managing\ngeneral agent",         "optional",  3,    1.95, 0.94, 0.74,
-  "insurer",    "Insurer",                    "",                                "main",      4,    1.95, 0.94, 0.74,
-  "rebroker",   "Reinsurance\nbroker",        "",                                "main",      5,    1.95, 0.94, 0.74,
-  "reinsurer",  "Reinsurer",                  "",                                "main",      6,    1.95, 0.94, 0.74,
-  "retro",      "Retrocession",               "reinsurers'\nreinsurers",         "main",      7,    1.95, 0.94, 0.74,
-  "ils",        "ILS investors (cat bonds)",  "insurance-linked securities",     "ils",       5.5,  0.98, 3.96, 0.46,
-  "tpa",        "Claims handlers",            "",                                "support",   1.5,  0.22, 1.90, 0.46,
-  "catmod",     "Catastrophe modellers",      "",                                "support",   4.0,  0.22, 1.90, 0.46,
-  "runoff",     "Run-off buyers",             "",                                "support",   6.25, 0.22, 1.90, 0.46
+  ~id,          ~label,                       ~sub,                              ~kind,       ~role,          ~x,   ~y,   ~w,   ~h,
+  "ratings",    "Rating agencies",            "",                                "band",      "other",        5.5,  3.62, 3.96, 0.30,
+  "regulators", "Regulators",                 "",                                "band",      "other",        4.5,  3.22, 5.96, 0.30,
+  "customer",   "Customer",                   "",                                "main",      "carrier",      1,    1.95, 0.94, 0.74,
+  "broker",     "Broker /\nagent",            "",                                "main",      "intermediary", 2,    1.95, 0.94, 0.74,
+  "mga",        "MGA",                        "managing\ngeneral agent",         "optional",  "intermediary", 3,    1.95, 0.94, 0.74,
+  "insurer",    "Insurer",                    "",                                "main",      "carrier",      4,    1.95, 0.94, 0.74,
+  "rebroker",   "Reinsurance\nbroker",        "",                                "main",      "intermediary", 5,    1.95, 0.94, 0.74,
+  "reinsurer",  "Reinsurer",                  "",                                "main",      "carrier",      6,    1.95, 0.94, 0.74,
+  "retro",      "Retro-\ncessionaires",       "",                                "main",      "carrier",      7,    1.95, 0.94, 0.74,
+  "ils",        "ILS investors (cat bonds)",  "insurance-linked securities",     "ils",       "carrier",      5.5,  0.98, 3.96, 0.46,
+  "tpa",        "Claims handlers",            "",                                "support",   "other",        1.5,  0.22, 1.90, 0.46,
+  "catmod",     "Catastrophe modellers",      "",                                "support",   "other",        4.0,  0.22, 1.90, 0.46,
+  "runoff",     "Run-off buyers",             "",                                "support",   "other",        6.25, 0.22, 1.90, 0.46
 )
 
 chain_check_keys <- function(highlight, nodes) {
@@ -82,6 +83,7 @@ chain_style <- function(nodes, highlight) {
         kind == "ils"       ~ okabe_ito[["yellow"]],
         kind == "support"   ~ "#5C5C5C",
         kind == "band"      ~ deck_muted,
+        role == "intermediary" ~ "#6A7580",
         TRUE                ~ okabe_ito[["sky_blue"]]
       ),
       fill = case_when(
@@ -90,18 +92,21 @@ chain_style <- function(nodes, highlight) {
         kind == "ils"       ~ "#2B2A12",
         kind == "support"   ~ deck_bg,
         kind == "band"      ~ "#202020",
+        role == "intermediary" ~ "#1F2328",
         TRUE                ~ "#1E2A36"
       ),
       text_colour = case_when(
         state == "hi"       ~ deck_bg,
         state == "dim"      ~ "#B8B8B8",
         kind == "support"   ~ deck_muted,
+        role == "intermediary" ~ deck_muted,
         TRUE                ~ deck_fg
       ),
       sub_colour = case_when(
         state == "hi"       ~ deck_bg,
         state == "dim"      ~ "#8A8A8A",
         kind == "support"   ~ "#8A8A8A",
+        role == "intermediary" ~ "#8A8A8A",
         TRUE                ~ "#DADADA"
       ),
       linetype = if_else(kind == "optional", "22", "solid")
@@ -185,15 +190,15 @@ chain_plot <- function(highlight = NULL, label_size = 6.2) {
 chain_line <- function(label_size = 5.8) {
   row_y <- 1.75; row_h <- 0.95; row_w <- 0.9
   nodes <- tribble(
-    ~id,          ~label,                       ~kind,      ~x,   ~y,    ~w,    ~h,
-    "customer",   "Customer",                   "main",     1,    row_y, row_w, row_h,
-    "broker",     "Broker /\nagent",            "main",     2,    row_y, row_w, row_h,
-    "mga",        "MGA",                        "optional", 3,    row_y, row_w, row_h,
-    "insurer",    "Insurer",                    "main",     4,    row_y, row_w, row_h,
-    "rebroker",   "Reinsurance\nbroker",        "main",     5,    row_y, row_w, row_h,
-    "reinsurer",  "Reinsurer",                  "main",     6,    row_y, row_w, row_h,
-    "retro",      "Retrocession",               "main",     7,    row_y, row_w, row_h,
-    "ils",        "ILS investors (cat bonds)",  "ils",      5.5,  0.78,  3.9,   0.5
+    ~id,          ~label,                       ~kind,      ~role,          ~x,   ~y,    ~w,    ~h,
+    "customer",   "Customer",                   "main",     "carrier",      1,    row_y, row_w, row_h,
+    "broker",     "Broker /\nagent",            "main",     "intermediary", 2,    row_y, row_w, row_h,
+    "mga",        "MGA",                        "optional", "intermediary", 3,    row_y, row_w, row_h,
+    "insurer",    "Insurer",                    "main",     "carrier",      4,    row_y, row_w, row_h,
+    "rebroker",   "Reinsurance\nbroker",        "main",     "intermediary", 5,    row_y, row_w, row_h,
+    "reinsurer",  "Reinsurer",                  "main",     "carrier",      6,    row_y, row_w, row_h,
+    "retro",      "Retro-\ncessionaires",       "main",     "carrier",      7,    row_y, row_w, row_h,
+    "ils",        "ILS investors (cat bonds)",  "ils",      "carrier",      5.5,  0.78,  3.9,   0.5
   ) |>
     chain_style(highlight = NULL)
   tiles <- chain_tiles(nodes) |>
