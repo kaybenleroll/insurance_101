@@ -83,7 +83,7 @@ src_attr <- function(id, scope) {
   f <- deck_figure(id)
   paste(scope, deck_source_caption(f$source, f$data_year))
 }
-cr_source <- paste("US property & casualty (non-life) insurers.",
+cr_source <- paste("US property & casualty insurers.",
                    deck_source_caption(pc_combined_ratio_history$source[1],
                                        paste(range(pc_combined_ratio_history$data_year), collapse = "-")))
 stopifnot(length(unique(pc_combined_ratio_history$source)) == 1)
@@ -141,6 +141,7 @@ reinsurers, to investors around the world.
 ## About $`r sprintf("%.1f", deck_value("world_premium_total") / 1000)` trillion a year {data-source="`r src_attr("world_premium_total", "Total premium (life + non-life), nominal USD.")`"}
 
 ```{r world-premium}
+#| fig-height: 5.9
 world <- deck_value("world_premium_total")
 us    <- deck_value("us_premium_total")
 china <- deck_value("china_premium_total")
@@ -176,15 +177,20 @@ ggplot(markets) +
   theme_canvas()
 ```
 
+::: {.caption}
+this deck: mostly property and casualty
+:::
+
 ::: {.notes}
-Insurance is one of the world's biggest industries. In `r data_year` people and businesses around the
-world paid about $`r sprintf("%.1f", world / 1000)` trillion in premium, the price of an insurance
+Insurance is one of the world's biggest industries. In `r data_year` insurers around the
+world wrote about $`r sprintf("%.1f", world / 1000)` trillion in premium, the price of an insurance
 policy.
 
 The United States is the biggest single market, about `r round(us_share)`% of the world total, with China
 and the United Kingdom next. But this talk is about how insurance works anywhere, not in any one country.
 
-That total includes life insurance and private health insurance, which are a large part of the US slice.
+That total includes life insurance and private health insurance, which are a large part of the US slice. Part of that health premium may come from public funds, for example
+governments paying private insurers that run public health plans; the total may include publicly funded health premium, and its exact composition is not stated here.
 Most of today is about the rest: homes, cars, businesses and the companies behind them.
 :::
 
@@ -235,6 +241,7 @@ Why does insurance work at all?
 ## The deal {data-section="1 · Pooling" data-tag="ILLUSTRATIVE"}
 
 ```{r the-deal}
+#| fig-height: 5.9
 # Illustrative household: a 1-in-20 chance each year of a $40,000 loss. The premium is the
 # expected loss plus a 20% loading for the insurer's costs and profit.
 loss_size <- 40000
@@ -273,11 +280,15 @@ ggplot(deal, aes(year, out)) +
         panel.spacing = unit(2.2, "lines"))
 ```
 
+::: {.caption}
+you pay more than the average loss, to never face the bad year alone
+:::
+
 ::: {.notes}
 Here is the whole idea of insurance in one picture. This household is made up.
 
 Without insurance, most years cost nothing, and then one year, about one year in
-`r round(1 / loss_prob)`, a fire or a flood costs `r dollar(loss_size)`. Nobody knows in advance which year that will be, and for most families it would be
+`r round(1 / loss_prob)`, a fire or a burst pipe costs `r dollar(loss_size)`. Nobody knows in advance which year that will be, and for most families it would be
 ruinous.
 
 With insurance, they pay `r dollar(premium)` every year instead. That is a little more than their expected
@@ -308,8 +319,10 @@ band <- pools |>
   group_by(n) |>
   summarise(lo = quantile(avg, band_q), hi = quantile(avg, 1 - band_q), .groups = "drop")
 
+band_pct <- round(100 * (1 - 2 * band_q))     # 90
 y_top <- 2000
-pool_max <- max(pools$avg)
+pool_top2 <- sort(pools$avg, decreasing = TRUE)[1:2]
+pool_max <- pool_top2[1]
 stopifnot(pool_max > y_top)    # some small pools run off the top of the chart
 
 ggplot() +
@@ -322,6 +335,8 @@ ggplot() +
   annotate("label", x = 45, y = 1850, hjust = 0, size = lab, colour = col_hi, fontface = "bold",
            fill = deck_bg, border.colour = NA, label.padding = unit(0.12, "lines"),
            label = "small pools: anything can happen") +
+  annotate("text", x = 1.3e5, y = expected_cost - 170, hjust = 1, vjust = 1, size = lab * 0.85,
+           colour = deck_muted, label = paste0("band: middle ", band_pct, "% of pools")) +
   annotate("text", x = 1.3e5, y = 60, hjust = 1, vjust = 0, size = lab * 0.85, colour = deck_muted,
            label = "policies in the pool") +
   annotate("text", x = 1.3e5, y = y_top, hjust = 1, vjust = 1, size = lab * 0.85, colour = deck_muted,
@@ -336,9 +351,9 @@ Why does the deal work for the insurer? Pooling: putting many similar risks toge
 
 Each dot is one simulated pool of policies, for one year. Every policy has the same
 1-in-`r round(1 / claim_prob)` chance of a claim. On the left, pools of `r comma(min(pool_sizes))` policies: one bad claim and the
-average cost per policy goes through the roof, in a few pools as high as `r dollar(round(pool_max, -2))`,
+average cost per policy goes through the roof, in one pool as high as `r dollar(round(pool_max, -2))` (the next is about `r dollar(round(pool_top2[2], -2))`),
 off the top of the chart; no claims and it is zero. On the right, pools of `r comma(max(pool_sizes))`: the
-average sits almost exactly on the expected cost, year after year. The shaded band holds the middle
+average sits almost exactly on the expected cost, pool after pool. The shaded band holds the middle
 `r round(100 * (1 - 2 * band_q))`% of pools.
 
 This is the law of large numbers. One person's loss is a gamble; the average over a big pool is close to
@@ -348,6 +363,7 @@ a sure thing, so an insurer can price it.
 ## Not everyone is the same {data-section="1 · Pooling" data-tag="SIMULATED"}
 
 ```{r risk-differs}
+#| fig-height: 5.9
 set.seed(5)
 ages <- 17:85
 true_freq <- 0.06 + 0.22 * exp(-(ages - 17) / 5) + 0.08 * pmax(ages - 65, 0)^2 / 400
@@ -366,6 +382,8 @@ ggplot(by_age, aes(age)) +
            label = "one price for everyone?") +
   annotate("text", x = 58, y = 2, hjust = 0.5, size = lab,
            colour = col_hi, fontface = "bold", label = "true risk") +
+  annotate("text", x = 85, y = 2, hjust = 1, size = lab * 0.85, colour = deck_muted,
+           label = "bigger dot = more drivers") +
   annotate("text", x = 22.5, y = 22, hjust = 0, size = lab, colour = col_hi, fontface = "bold",
            label = "young drivers") +
   annotate("text", x = 85, y = 19.5, hjust = 1, size = lab, colour = col_hi, fontface = "bold",
@@ -375,8 +393,12 @@ ggplot(by_age, aes(age)) +
   scale_y_continuous(limits = c(0, 32.5), breaks = seq(0, 30, 10))
 ```
 
+::: {.caption}
+one price: the safe may leave, the risky stay
+:::
+
 ::: {.notes}
-Pooling assumes everyone in the pool is alike. They are not.
+So far everyone paid the same price, as if all were alike. They are not.
 
 Simulated motor insurance claims by driver age. Each dot is one age; bigger dots mean more drivers of that
 age. The orange line is the true risk. Young drivers claim far more often; risk falls through middle age
@@ -384,7 +406,9 @@ and rises again later in life.
 
 If the insurer charged everyone the flat average, the dashed line, safe drivers would overpay and leave
 for a competitor who prices better, and the pool would be left with the riskiest drivers. That is called
-adverse selection. So the fair price is the expected cost of your own risk, not of the average person.
+adverse selection. So a competitive market pushes each price towards the expected cost of that person's risk, as far as the law
+allows; some markets deliberately forbid it, for example in health insurance. Choosing and pricing risks one
+by one is underwriting.
 :::
 
 # [2]{.num} The chain {#s2-chain .opener}
@@ -400,8 +424,13 @@ Who carries the risk once a policy is sold?
 ## Risk passes down a chain {data-section="2 · The chain" data-figure="diagram"}
 
 ```{r chain-line}
+#| fig-height: 5.9
 chain_line()
 ```
+
+::: {.caption}
+grey: other players around the chain · dashed: underwrites for an insurer
+:::
 
 ::: {.notes}
 The chain in its simplest form. Premium and risk travel left to right; claims money comes back the other
@@ -411,24 +440,36 @@ A customer often buys through a broker or agent, usually paid by commission; som
 is written by a managing general agent, an MGA: a specialist firm that decides which risks to accept and at
 what price on an insurer's behalf, without being an insurer itself. Its box is dashed because most policies
 do not pass through one.
-The insurer issues the policy and carries the risk. It passes some of that risk on, through a reinsurance
+The insurer issues the policy and carries the risk. It usually passes some of that risk on, through a reinsurance
 broker, to reinsurers, which are insurers for insurers. Reinsurers pass some of theirs on again to other
-reinsurers; that is retrocession. Insurers and reinsurers can also pass risk straight to investors through
-insurance-linked securities, ILS for short, such as catastrophe bonds, cat bonds for short: investors put
-up money and lose it if a big enough storm hits.
+reinsurers; that is retrocession. Insurers and reinsurers can also pass risk to investors through
+insurance-linked securities, ILS for short, such as catastrophe bonds, cat bonds for short: a
+special-purpose company gives the insurer reinsurance-like cover, funded by investors' money, and the
+investors lose it if a big enough storm, earthquake or other covered event hits.
 
-Each link keeps a slice of the premium, for the risk it takes on or the work it does.
+The muted boxes arrange cover: brokers do not carry insurance risk, and an MGA does not carry the insurer's risk itself;
+it underwrites on the insurer's behalf, and some MGAs take on risk in other ways.
+
+Each link takes a slice of the premium, for the risk it takes on or the work it does.
 :::
 
 ## Who's who {data-section="2 · The chain" data-figure="diagram"}
 
 ```{r chain-full}
+#| fig-height: 5.9
 chain_plot()
 ```
 
+::: {.caption}
+grey: other players around the chain · dashed: underwrites for an insurer
+:::
+
 ::: {.notes}
 The same chain with the players around it. The premium ribbon narrows along the chain because each link
-keeps a slice.
+takes a slice.
+
+The muted boxes arrange cover: brokers do not carry insurance risk, and an MGA does not carry the insurer's risk itself;
+it underwrites on the insurer's behalf, and some MGAs take on risk in other ways.
 
 Above it, regulators watch the market: in most countries a national supervisor, in the US each state.
 Rating agencies grade how financially strong insurers and reinsurers are. Neither the regulators nor the
@@ -455,6 +496,7 @@ What happens when everyone claims at once?
 ## When everyone claims at once {data-section="3 · Catastrophes" data-tag="SIMULATED"}
 
 ```{r correlated}
+#| fig-height: 5.9
 set.seed(6)
 # 1,000 homes, $250k per claim, a 2% average chance of a claim. In the "shared storm" pool, 1 year
 # in 10 is a storm year with an 11% claim chance and other years have 1%, so the mean is the same.
@@ -483,14 +525,18 @@ tails <- years |>
 # The storm-year hump is low and wide on a linear scale, so a faint band marks where the storm years
 # fall (middle 98% of them) and a label and arrow point to it.
 storm_loss <- years$loss[years$pool == "Homes sharing one storm"][storm]
-hump <- quantile(storm_loss, c(0.01, 0.99))
+hump_q <- c(0.01, 0.99)
+hump <- quantile(storm_loss, hump_q)
+hump_pct <- round(100 * diff(hump_q))                 # 98: share of storm years inside the band
+common_mean <- mean(tails$mean)                       # the two pools agree on average
+stopifnot(abs(diff(tails$mean)) < 0.05 * common_mean)
 indep <- filter(years, pool == "Independent homes")
 shared <- filter(years, pool == "Homes sharing one storm")
-y_top_cor <- 5000
+y_top_cor <- 5700
 stopifnot(max(table(cut(shared$loss, seq(0, 300, 0.5), right = FALSE))) < y_top_cor * 0.95)
 
 ggplot() +
-  annotate("rect", xmin = hump[[1]], xmax = hump[[2]], ymin = 0, ymax = y_top_cor * 0.62, fill = col_red,
+  annotate("rect", xmin = hump[[1]], xmax = hump[[2]], ymin = 0, ymax = 3100, fill = col_red,
            alpha = 0.18) +
   geom_histogram(data = shared, aes(loss), binwidth = 0.5, boundary = 0, fill = col_red) +
   # Outline the storm pool's bars so the low, wide hump still shows on a projector.
@@ -502,8 +548,15 @@ ggplot() +
                linewidth = 1.1, linetype = "22") +
   geom_text(data = tails, aes(x = x, y = y, label = label, colour = col, hjust = hjust),
             size = lab, fontface = "bold") +
-  annotate("text", x = 3.1, y = 4650, hjust = 0, size = lab, colour = col_red, fontface = "bold",
-           label = "homes sharing one storm") +
+  annotate("segment", x = common_mean, xend = common_mean, y = 0, yend = 4800, colour = deck_fg,
+           linetype = "22", linewidth = 0.9) +
+  annotate("text", x = common_mean + 0.3, y = 4950, hjust = 0, vjust = 0.5, size = lab, colour = deck_fg,
+           fontface = "bold", label = sprintf("both average $%.0fm", common_mean)) +
+  annotate("text", x = 3.1, y = 5400, hjust = 0, size = lab, colour = col_red, fontface = "bold",
+           label = "homes sharing one storm: quiet years") +
+  annotate("text", x = hump[[1]] + 0.4, y = 1800, hjust = 0, vjust = 0.5, size = lab * 0.85,
+           colour = deck_muted, lineheight = 0.95,
+           label = sprintf("%d%% of storm\nyears land here", hump_pct)) +
   annotate("text", x = 8.4, y = 2500, hjust = 0, size = lab, colour = col_blue, fontface = "bold",
            label = "independent homes") +
   annotate("segment", x = hump[[1]] - 3.2, xend = hump[[1]] + 1.2, y = 1500, yend = 250,
@@ -519,15 +572,19 @@ ggplot() +
   theme(axis.text.y = element_blank(), plot.margin = margin(8, 16, 8, 30))
 ```
 
+::: {.caption}
+same average, very different worst year
+:::
+
 ::: {.notes}
 Pooling has a weak spot. It works when losses are independent: my kitchen fire tells you nothing about
 yours.
 
-Two simulated pools of `r comma(n_homes)` homes, with the same claims cost on average over the long run,
+Two simulated pools of `r comma(n_homes)` homes, a stand-alone portfolio rather than the insurer we follow from the catastrophe model onwards, with the same claims cost on average over the long run,
 `r sprintf("$%.0fm", tails$mean[1])` a year. The chart shows how often each total for a year comes up. In
 the faint blue pool every home is independent, and the total barely moves. In the vermillion pool the homes share
 one storm. Most years are quiet, but in a storm year about one home in `r round(1 / p_storm)` claims at
-once; the shaded band marks where almost all the storm years land. The worst year in a hundred is
+once; the shaded band marks where `r hump_pct`% of the storm years land, and the dashed line is the average, the same for both pools. The worst year in a hundred is
 `r sprintf("$%.0fm", tails$p99[1])` for the independent pool and `r sprintf("$%.0fm", tails$p99[2])` for
 the storm pool.
 
@@ -566,18 +623,19 @@ nat_chart
 Real numbers now. Natural catastrophes around the world in `r deck_figure("natcat_insured_losses")$data_year`
 caused an estimated `r dollar_bn(economic, 0)` of economic losses. About `r dollar_bn(insured, 0)` of that,
 roughly `r insured_pct`%, was insured. That was an unusually high share, the highest on Swiss Re's records;
-in most years more of the loss is uninsured.
+in other years even more of the loss was uninsured.
 
 The rest, about `r dollar_bn(gap_bn, 0)`, fell on households, businesses and governments with no insurance
 behind them. That difference is called the protection gap.
 
-The insured part is what the chain has to pay for, and it arrives in lumps: one storm can cost more than a
-year of everyday claims.
+The insured part is what the chain has to pay for, and it arrives in lumps: for an insurer concentrated in one place, one
+storm can cost many years of everyday claims.
 :::
 
 ## Modelling storms that never happened {data-section="3 · Catastrophes" data-tag="SIMULATED"}
 
 ```{r cat-model}
+#| fig-height: 5.9
 storm  <- sim$selected$model_storm
 storm_homes <- sim$homes |>
   left_join(sim$selected$model_homes, by = "id")
@@ -648,11 +706,15 @@ p_loss <- ggplot() +
              aes(x_km, y_km, colour = insured / 1000), size = 0.9, stroke = 0) +
   scale_colour_gradientn(colours = c("#5A2A10", col_red, "#FFB38A"), guide = "none") +
   map_coord +
-  labs(title = "4  Loss", subtitle = paste("insured loss", dollar_m(storm_loss))) +
+  labs(title = "4  Loss", subtitle = paste0("insured, after deductibles")) +
   map_theme
 
 plot_grid(p_hazard, p_exposure, p_vuln, p_loss, nrow = 1)
 ```
+
+::: {.caption}
+our insurer: `r comma(nrow(sim$homes))` coastal homes; repeat for `r comma(nrow(sim$years))` simulated years
+:::
 
 ::: {.notes}
 How does an insurer price a storm that has not happened yet? With a catastrophe model, in four steps.
@@ -663,7 +725,7 @@ homes, where they are and what they are worth.
 Vulnerability: how much damage a given wind does to a home; none below about
 `r vuln_zero` metres a second, then steeply more as the wind rises.
 Loss: put the three together and apply each policy's deductible, the first part of a claim that the
-homeowner pays. This storm costs the insurer about
+homeowner pays, so the panel shows what is insured, after the homeowner's own first share. This storm costs the insurer about
 `r dollar_m(storm_loss)`.
 
 A real model runs these four steps over many thousands of possible storms; ours runs
@@ -671,12 +733,13 @@ A real model runs these four steps over many thousands of possible storms; ours 
 firms, the catastrophe modellers on the chain, build the hazard and vulnerability parts; the insurer
 supplies its own exposure and policy terms.
 Two similar homes in the same wind do not suffer the same damage, so the model draws each home's damage
-around the average; that spread is called secondary uncertainty.
+around the average; that spread is part of what is called secondary uncertainty.
 :::
 
 ## How bad can a year get? {data-section="3 · Catastrophes" data-tag="SIMULATED"}
 
 ```{r aep}
+#| fig-height: 5.9
 aep_gross <- ep_curve(gross) |> filter(rp >= 1.5, rp <= 800)
 
 # Eight non-overlapping 30-year histories, each with plotting position 31 / rank.
@@ -712,23 +775,30 @@ ggplot() +
   geom_label(data = rp_marks, aes(rp, loss, label = label, hjust = c(0, 1), vjust = c(1.4, -0.6)),
              nudge_x = c(0.04, -0.06), colour = col_hi, size = lab, fontface = "bold",
              fill = deck_bg, border.colour = NA, label.padding = unit(0.1, "lines")) +
-  annotate("text", x = 2, y = 150, label = paste0(n_hist, " separate ", hist_len, "-year histories"),
-           hjust = 0, colour = col_blue, size = lab, fontface = "bold") +
+  annotate("text", x = 1.7, y = aep_top * 0.8, hjust = 0,
+           label = paste0(n_hist, " separate ", hist_len, "-year histories: too short for this end"),
+           colour = col_blue, size = lab, fontface = "bold") +
   annotate("text", x = 330, y = aep_top * 0.97, hjust = 1, vjust = 1, colour = col_red, size = lab,
            fontface = "bold", label = paste("the model:", comma(n_yrs), "years")) +
   annotate("text", x = 1.7, y = aep_top, hjust = 0, vjust = 1, size = lab * 0.85, colour = deck_muted,
            label = "claims in a year") +
+  annotate("text", x = 700, y = 4, hjust = 1, vjust = 0, size = lab * 0.85, colour = deck_muted,
+           label = "how rare (1-in-N years)") +
   scale_x_log10(breaks = c(10, 100, 200), labels = function(x) paste0("1-in-", x)) +
   scale_y_continuous(labels = function(x) paste0("$", x, "m"), breaks = seq(0, 300, 100)) +
   coord_cartesian(xlim = c(1.6, 700), ylim = c(0, aep_top))
 ```
 
+::: {.caption}
+1-in-200: a loss this large has a `r 100 / 200`% chance in any year
+:::
+
 ::: {.notes}
 Run the model over many simulated years and you can ask how bad a year can get. This is our simulated
 insurer's total claims in a year, everyday claims and storms together, against how rare that year is.
 
-How rare a year is, written 1-in-N, is called its return period. A 1-in-200 year is a year with a `r 100 / 200`%
-chance of happening in any one year, not one that comes once every 200 years. Here one year in 10 costs at
+How rare a year is, written 1-in-N, is called its return period. A 1-in-200 year is one where a loss at least this large has a `r 100 / 200`%
+chance in any one year; it is not one that comes once every 200 years. Here one year in 10 costs at
 least `r dollar_m(rp_marks$loss[1])`, one in 100 at least `r dollar_m(rp100)` and one in 200 at least
 `r dollar_m(rp_marks$loss[2])`.
 
@@ -743,7 +813,8 @@ convention: the worst of `r hist_len` years is drawn at 1-in-`r hist_len + 1`, b
 1-in-`r round(hist_max_med_rp)` year. It does not mean history overstates the risk; other stretches of
 `r n_hist * hist_len` years in the same run are calmer than average.
 
-This curve is the whole year added up, called the aggregate exceedance probability, or AEP. The same idea
+This curve is the whole year added up, including everyday claims as well as storms, called the aggregate
+exceedance probability, or AEP; in catastrophe modelling the term often covers modelled catastrophe losses only. The same idea
 for the single worst storm of the year is the occurrence exceedance probability, or OEP.
 :::
 
@@ -760,6 +831,7 @@ How much money does an insurer need to hold for the bad year?
 ## Capital is for the bad year {data-section="4 · Capital" data-tag="SIMULATED"}
 
 ```{r capital}
+#| fig-height: 5.9
 ranked <- tibble(loss = sort(gross)) |> mutate(pct = 100 * seq_along(loss) / n())
 mean_gross <- mean(gross)
 p995 <- rp_value(gross, 200)
@@ -783,7 +855,7 @@ ggplot(ranked, aes(pct, loss)) +
   annotate("point", x = 99.5, y = p995, colour = col_hi, size = 5.5) +
   annotate("text", x = bx - 1.5, y = (mean_gross + p995) / 2, hjust = 1, size = big,
            family = deck_display, fontface = "bold", colour = col_hi,
-           label = paste0("capital: ", dollar_m(capital_gross))) +
+           label = paste0("cat capital: ", dollar_m(capital_gross))) +
   annotate("text", x = bx - 1.5, y = (mean_gross + p995) / 2 - 32, hjust = 1, vjust = 1, size = lab,
            colour = col_hi, label = "before reinsurance") +
   annotate("text", x = bx - 1.5, y = p995 + 14, hjust = 1, vjust = 0, size = lab, colour = col_hi,
@@ -799,9 +871,15 @@ ggplot(ranked, aes(pct, loss)) +
         axis.text.y.left = element_text(margin = margin(r = 12)))
 ```
 
+::: {.caption}
+storm risk only; reserves, investments and reinsurer default need capital too
+:::
+
 ::: {.notes}
 Here are all `r comma(n_yrs)` simulated years again, lined up from best to worst. Most years are quiet;
 the bad ones are all at the far right.
+
+The 1-in-200 level over a year is the EU and UK rule; other regimes differ. The capital shown is cat capital, for storm risk only.
 
 The premium covers the expected cost, the average year, about `r dollar_m(mean_gross)` here: the dashed
 line. Capital is the money the insurer holds for the unexpected part: from the average year up to the
@@ -812,20 +890,29 @@ In the European Union, Solvency II sets an insurer's capital requirement this wa
 1-in-200 outcome, a `r s2_conf`% value at risk over
 `r if (s2_years == 1) "one year" else paste(s2_years, "years")`. The real requirement also covers other
 risks: claims still to be paid from past years, investments, the chance that a reinsurer does not pay, and operational failures. Other
-regimes, such as risk-based capital in the US or Bermuda's, use different methods.
+regimes, such as risk-based capital in the US or Bermuda's, use different methods. The 1-in-200 level is a
+regulatory choice, not a law of nature.
 :::
 
 ## Less than the sum of its parts {data-section="4 · Capital" data-tag="SIMULATED"}
 
 ```{r diversification}
+#| fig-height: 5.9
 perils <- sim$perils
 # The three books in quiet greys; the one colour on the slide is the saving.
-peril_cols <- c(Hurricane = "#3E4650", Earthquake = "#505A66", Windstorm = "#646F7C")
-sep <- tibble(peril = names(perils$standalone), amt = unname(perils$standalone)) |>
+# Display names only; the simulation keeps its own peril names.
+peril_names <- c(Windstorm = "Storm,\nregion A", Hurricane = "Storm,\nregion B",
+                 Earthquake = "Earthquake,\nregion C")
+peril_cols <- c(`Storm,\nregion B` = "#3E4650", `Earthquake,\nregion C` = "#505A66",
+                `Storm,\nregion A` = "#646F7C")
+stopifnot(all(names(perils$standalone) %in% names(peril_names)))
+sep <- tibble(peril = unname(peril_names[names(perils$standalone)]), amt = unname(perils$standalone)) |>
   mutate(top = cumsum(amt), bottom = top - amt, mid = (top + bottom) / 2, fill = peril_cols[peril])
 stopifnot(abs(sum(sep$amt) - perils$separately) < 1e-9,
           abs(perils$separately - perils$together - perils$diversification) < 1e-9,
-          perils$diversification > 0, all(names(perils$standalone) %in% names(peril_cols)))
+          perils$diversification > 0, all(sep$peril %in% names(peril_cols)))
+# Years in which two or more of the three books have a loss at all (the big losses are rarer still).
+multi_pct <- round(100 * mean(rowSums(perils$years[names(perils$standalone)] > 0) >= 2))
 bw <- 0.28
 xs <- c(1, 2)
 y_lab <- -perils$separately * 0.025
@@ -859,10 +946,16 @@ ggplot() +
   theme(axis.text = element_blank(), plot.margin = margin(10, 8, 44, 8))
 ```
 
+::: {.caption}
+different regions: the big losses rarely coincide
+:::
+
 ::: {.notes}
 Now look from a reinsurer's side. It takes on catastrophe risk from many insurers in different parts of
-the world. Here it holds three simulated books of business: hurricane, earthquake and European-style
-windstorm. These perils are made up, not calibrated to real regions, and independent of each other.
+the world. Here it holds three simulated books of business: a storm in region A, a storm in region B and an earthquake in
+region C. This is a reinsurer's book, made up, and not the insurer we follow from the catastrophe model onwards. The perils and regions are not calibrated to real places, and the books are independent of each other.
+
+In about `r multi_pct`% of years two or more of the books have some loss, but it is rare for them all to have a big one at once.
 
 Held separately, each book needs its own 1-in-200 capital, `r dollar_m(perils$separately)` in total. Held
 together, the books rarely have a bad year at the same time, so the combined book needs only
@@ -902,11 +995,12 @@ stopifnot(
   all(kept_xl >= 0), !is.unsorted(share$loss)
 )
 
+qs_panel <- paste0("Quota share: ", round(100 * qs), "% of loss and premium")
 part_levels <- c("Insurer keeps", "Reinsurers", "Cat bond", "Above the programme")   # bottom to top
 sharing <- bind_rows(
-  tibble(panel = paste0("Quota share ", round(100 * qs), "%"), storm = 1:8,
+  tibble(panel = qs_panel, storm = 1:8,
          part = "Insurer keeps", amt = (1 - qs) * share$loss),
-  tibble(panel = paste0("Quota share ", round(100 * qs), "%"), storm = 1:8,
+  tibble(panel = qs_panel, storm = 1:8,
          part = "Reinsurers", amt = qs * share$loss),
   tibble(panel = "Excess of loss", storm = 1:8, part = "Insurer keeps", amt = pmin(share$loss, retention)),
   tibble(panel = "Excess of loss", storm = 1:8, part = "Reinsurers", amt = to_re),
@@ -964,12 +1058,12 @@ It shrinks everything in proportion, so the big storms are still big.
 
 On the right, excess of loss: the insurer keeps every storm up to a fixed amount, its retention, here
 `r dollar_m(retention)`. Reinsurers pay above that, in layers, and a cat bond pays the top slice, up to `r dollar_m(top_prog)`. The layers and the bond together are the
-reinsurance programme. Small storms stay with the insurer; the big ones are mostly someone else's. That
+insurer's protection programme. Small storms stay with the insurer; the big ones are mostly someone else's. That
 cuts off the tail, which is what the insurer's capital was for. A storm bigger than the whole programme
 comes back to the insurer above the top.
 :::
 
-## A tower of layers {data-section="5 · Reinsurance" data-tag="SIMULATED"}
+## A tower of layers {data-section="5 · Reinsurance" data-tag="SIMULATED · prices ILLUSTRATIVE"}
 
 ```{r tower}
 tower_storms <- sim$selected$tower
@@ -1029,11 +1123,12 @@ excess of, the height it starts at: Layer 1 is `r dollar_m(layers$limit[1])` xs
 
 The right-hand column is how often each slice is reached by the worst storm of a year. The low layer is
 hit about one year in `r round(1 / layers$p_hit[1])`; the cat bond only one year in
-`r round(1 / layers$p_hit[n_lay])`. Rarely hit layers cost more for each dollar of expected loss, because
+`r round(1 / layers$p_hit[n_lay])`. Rarely hit layers typically cost more for each dollar of expected loss, because
 whoever carries them has to hold capital for a loss it may not see for decades.
 
-The top layer of the programme, in yellow, is not reinsurance at all but the cat bond: investors put up the money, earn interest on it,
-and lose it if a big enough storm hits. Above the tower, about one year in `r round(1 / p_above)`, the
+The top slice, in yellow, is not bought from a traditional reinsurer. It is a cat bond: a special-purpose company gives the insurer
+reinsurance-like cover. The insurer pays the premium for that cover; the investors' money is the collateral that backs it, earns interest for them
+and is lost if a big enough storm hits. The prices here are illustrative. Above the tower, about one year in `r round(1 / p_above)`, the
 loss comes back to the insurer. Half of Layer 2's share is passed on again, to retrocession.
 :::
 
@@ -1086,9 +1181,12 @@ wf_occ <- pmin(pmax(wf$loss - layers$attach, 0), layers$limit)    # per occurren
 retro_share <- sim$programme$retro_share
 stopifnot(all(abs(unname(wf_layers) - wf_occ) < 1e-9))          # no earlier storm used up a cap
 
+share_word <- function(p) if (abs(p - 0.5) < 1e-9) "half" else paste0(round(100 * p), "%")
 payers <- tibble(
   who = c("Homeowners' deductibles", "Insurer's retention", "Layer 1 reinsurers",
-          "Layer 2 reinsurer", "Layer 2 retrocession", "Layer 3 reinsurers", "Cat bond investors"),
+          paste0("Layer 2 reinsurer: ", share_word(1 - retro_share), " kept"),
+          paste0("Layer 2 retrocessionaire: ", share_word(retro_share), " passed on"),
+          "Layer 3 reinsurers", "Cat bond investors"),
   amt = c(wf$gu - wf$loss, min(wf$loss, retention), wf_layers[["Layer 1"]],
           (1 - retro_share) * wf_layers[["Layer 2"]], retro_share * wf_layers[["Layer 2"]],
           wf_layers[["Layer 3"]], wf_layers[["Cat bond"]]),
@@ -1099,7 +1197,7 @@ stopifnot(abs(sum(payers$amt) - wf$gu) < 1e-9, all(payers$amt > 0),
           # bars are labelled to one decimal; the printed parts must add to the printed total
           abs(sum(round(payers$amt, 1)) - round(wf$gu, 1)) < 1e-9)
 
-bars <- bind_rows(tibble(who = "Damage", amt = wf$gu, fill = col_red, xmin = 0, xmax = wf$gu),
+bars <- bind_rows(tibble(who = "Insured damage\n(before deductibles)", amt = wf$gu, fill = col_red, xmin = 0, xmax = wf$gu),
                   payers) |>
   mutate(row = rev(seq_len(n())), txt = if_else(row == max(row), col_red, deck_fg))
 lab_x <- -0.025 * wf$gu
@@ -1113,7 +1211,7 @@ wf_chart <- ggplot(bars) +
             size = lab * 0.9) +
   scale_fill_identity() +
   scale_colour_identity() +
-  coord_cartesian(xlim = c(-0.42 * wf$gu, 1.1 * wf$gu), clip = "off") +
+  coord_cartesian(xlim = c(-0.68 * wf$gu, 1.1 * wf$gu), clip = "off") +
   canvas
 
 wf_chart
@@ -1137,12 +1235,13 @@ After a storm like this the used layers can usually be topped up once for the re
 for an extra premium; that is a reinstatement (our numbers allow one on each reinsurance layer but ignore its extra
 premium). The cat bond cannot: the
 `r dollar_m(payers$amt[7])` its investors lost is gone, and only what is left of the bond protects the
-insurer for the rest of the year.
+insurer for the rest of the bond's term, subject to its terms.
 :::
 
-## Reinsurance replaces capital {data-section="5 · Reinsurance" data-tag="SIMULATED"}
+## Reinsurance replaces capital {data-section="5 · Reinsurance" data-tag="SIMULATED · prices ILLUSTRATIVE"}
 
 ```{r gross-net}
+#| fig-height: 5.9
 p_over_top <- mean(sim$years$oep > top_prog)        # a year with a storm bigger than the whole tower
 stopifnot(p_over_top > 0, p_over_top < 1 / 200)
 # The net tail past 1-in-200 is mostly years with a storm above the tower.
@@ -1159,6 +1258,8 @@ mu_gn   <- c(gross = mean(gross), net = mean(net))
 stopifnot(abs(p995_gn - mu_gn - c(capital_gross, capital_net)) < 1e-9)
 y_top_gn <- max(ep_both$loss)
 margin_m <- sim$programme$ceded_premium - sim$programme$expected_recoveries
+# What holding the capital that reinsurance saves would cost at the cost-of-capital rate slide 27 uses.
+coc_saved_m <- sim$pricing$coc_rate * (capital_gross - capital_net)
 gn_bracket <- function(x, lo, hi, col) {
   annotate("segment", x = c(x, x / 1.04, x / 1.04), xend = c(x, x * 1.04, x * 1.04),
            y = c(lo, lo, hi), yend = c(hi, lo, hi), colour = col, linewidth = 1.6)
@@ -1176,10 +1277,10 @@ ggplot(ep_both, aes(rp, loss, colour = view)) +
   annotate("text", x = 60, y = p995_gn[["gross"]] + 0.04 * y_top_gn, hjust = 1, vjust = 0, size = big,
            family = deck_display, fontface = "bold", colour = col_red, label = dollar_m(capital_gross)) +
   annotate("text", x = 60, y = p995_gn[["gross"]], hjust = 1, vjust = 1, colour = col_red,
-           label = "capital without reinsurance") +
+           label = "cat capital without reinsurance") +
   annotate("text", x = xn * 1.12, y = y_net_lab, hjust = 0, size = big, family = deck_display,
            fontface = "bold", colour = col_blue, label = dollar_m(capital_net)) +
-  annotate("text", x = xn * 2.05, y = y_net_lab, hjust = 0, colour = col_blue, label = "with it") +
+  annotate("text", x = xn * 2.05, y = y_net_lab, hjust = 0, colour = col_blue, label = "cat capital,\nreinsured", lineheight = 0.95) +
   annotate("text", x = 200, y = y_top_gn, vjust = -0.6, label = "the 1-in-200 year", colour = deck_muted,
            size = lab * 0.85) +
   annotate("text", x = 1.7, y = y_top_gn, hjust = 0, vjust = 1, size = lab * 0.85, colour = deck_muted,
@@ -1190,6 +1291,10 @@ ggplot(ep_both, aes(rp, loss, colour = view)) +
   theme(axis.text.y = element_blank(), plot.margin = margin(40, 8, 8, 8))
 ```
 
+::: {.caption}
+cost: about `r dollar_m(margin_m, 1)` a year in reinsurance margin, versus about `r dollar_m(coc_saved_m, 1)` a year to hold the extra capital at `r round(100 * sim$pricing$coc_rate)`%
+:::
+
 ::: {.notes}
 Back to the AEP curve, how bad a year can get, now drawn twice: in vermillion the claims our simulated insurer
 would pay on its own, called gross, and in blue what it pays once the reinsurance and the cat bond have
@@ -1197,20 +1302,20 @@ paid their share, called net.
 
 Each bracket is the capital for that curve: from the expected year up to the 1-in-200 year. Most of the
 tail is gone, up to the top of the tower, and the capital falls from `r dollar_m(capital_gross)` to
-`r dollar_m(capital_net)`. That is the real job of reinsurance: it replaces capital the insurer would
+`r dollar_m(capital_net)`. That is one of the main jobs of reinsurance: it replaces capital the insurer would
 otherwise have to hold. Look at the far right, though: past about 1-in-200 the net line steepens sharply. `r n_tail_over_top` of the `r n_tail_200` worst net years have a
 storm bigger than the whole tower, which happens about one year in `r round(1 / p_over_top)`.
 
 It is not free. The insurer pays `r dollar_m(sim$programme$ceded_premium, 1)` a year in reinsurance
 premium and expects about `r dollar_m(sim$programme$expected_recoveries, 1)` back in claims; the difference,
 `r dollar_m(margin_m, 1)` a year, is the price of the protection, set against the cost of holding the capital
-it saves. The reinsurance prices are illustrative.
+it saves: holding the extra `r dollar_m(capital_gross - capital_net)` at a `r round(100 * sim$pricing$coc_rate)`% return would cost about `r dollar_m(coc_saved_m, 1)` a year. The capital here is cat capital, for storm risk only; the insurer needs capital for other risks too. The reinsurance prices are illustrative.
 
 Some risk stays behind: a reinsurer might fail to pay, a storm might be bigger than the whole tower, and a
 year with several big storms can use up the reinstatements.
 :::
 
-## Who backs the reinsurers {data-section="5 · Reinsurance" data-source="`r src_attr("reins_capital_total", "Global, year-end; traditional derived as total less ILS.")`"}
+## Where reinsurance capital comes from {data-section="5 · Reinsurance" data-source="`r src_attr("reins_capital_total", "Global, year-end; traditional equity reported by reinsurers.")`"}
 
 ```{r reins-capital}
 re_total <- deck_value("reins_capital_total")
@@ -1246,10 +1351,12 @@ So who stands behind all these layers? At the end of
 `r deck_figure("reins_capital_total")$data_year` there was about `r dollar_bn(re_total, 0)` of capital
 backing reinsurance worldwide.
 
-Most of it, about `r dollar_bn(re_trad, 0)`, belongs to traditional reinsurers. About
-`r dollar_bn(re_alt, 0)` comes from capital markets: pension funds and other investors who buy cat bonds
-and other ILS. They earn a return that has little to do with the
+Most of it, about `r dollar_bn(re_trad, 0)`, is traditional equity reported by reinsurers. About
+`r dollar_bn(re_alt, 0)` comes from capital markets: pension funds and other investors who put money in through
+cat bonds and other collateralised structures. They earn a return that has little to do with the
 stock market, which is exactly why they want it: a hurricane does not care what share prices are doing.
+
+One caution: the traditional figure backs life, casualty and everything else reinsurers write, while ILS is almost all property catastrophe, so in the catastrophe layers alone its share is far higher.
 
 When a big catastrophe year eats into this capital, reinsurance prices rise, and new money flows in.
 :::
@@ -1270,7 +1377,7 @@ What goes into the price of a policy, and who gets a share of it?
 pricing <- sim$pricing
 pr <- pricing$per_home
 pr_parts <- pricing$components |>
-  mutate(name = c("everyday\nclaims", "storm\nclaims", "reinsurance", "capital", "expenses"),
+  mutate(name = c("everyday\nclaims", "storm\nclaims", "reinsurance\n(net cost)", "return on\ncapital", "expenses"),
          fill = c(col_red, "#F4A582", col_purple, col_green, col_blue),
          xmax = cumsum(amount), xmin = xmax - amount, mid = (xmin + xmax) / 2)
 pr_claims <- sum(pr_parts$amount[1:2])
@@ -1292,7 +1399,7 @@ ggplot(pr_parts) +
   geom_text(aes(x = mid, y = 1, label = pr_dollars(amount)), colour = deck_bg, fontface = "bold",
             family = deck_display, size = lab * 1.05) +
   geom_text(aes(x = mid, y = 1.28, label = name, colour = fill), vjust = 0, lineheight = 0.9,
-            fontface = "bold") +
+            fontface = "bold", size = lab * 0.9) +
   annotate("segment", x = c(0, 0, pr$premium), xend = c(pr$premium, 0, pr$premium), y = c(0.6, 0.6, 0.6),
            yend = c(0.6, 0.66, 0.66), colour = deck_fg, linewidth = 1.2) +
   annotate("text", x = pr$premium / 2, y = 0.5, vjust = 1, label = paste(pr_dollars(pr$premium), "a year per home"),
@@ -1308,23 +1415,24 @@ Now we can put a price on one of our simulated homes: the average home's premium
 
 The deal at the start was simplified: expected claims plus a little extra. Here the expected claims are
 about `r pr_dollars(pr_parts$amount[1])` a year of everyday claims, burst pipes and break-ins, and
-`r pr_dollars(pr_parts$amount[2])` of storm claims, which only the catastrophe model can estimate:
+`r pr_dollars(pr_parts$amount[2])` of storm claims, which history alone cannot estimate well, so we use the catastrophe model:
 `r pr_dollars(pr_claims)` together.
 
 The largest addition is expenses: the broker's commission and the insurer's own running costs,
 `r round(100 * pricing$expense_ratio)`% of the premium, `r pr_dollars(pr$expenses)` here. Storm risk adds
-two smaller amounts. Reinsurance, `r pr_dollars(pr$margin)`, is the reinsurance margin: the part of the
-reinsurance premium that does not come back as claims. Capital, `r pr_dollars(pr$coc)`, is the cost of
-capital: a return of `r round(100 * pricing$coc_rate)`% a year to the shareholders on the capital the
+two smaller amounts. Reinsurance, `r pr_dollars(pr$margin)`, is the net cost of reinsurance, its margin: the part of the
+reinsurance premium that does not come back as claims. The next slide shows the gross premium ceded instead. Capital, `r pr_dollars(pr$coc)`, is the cost of
+capital: a return of `r round(100 * pricing$coc_rate)`% a year to whoever provides the capital, here shareholders, on the capital the
 insurer still holds after reinsurance.
 
-The total is about `r pr_dollars(pr$premium)` a year. The expense rates, the cost of capital and the
+The total is about `r pr_dollars(pr$premium)` a year, for the average home of our simulated insurer, so it differs from the simplified household premium at the start. The expense rates, the cost of capital and the
 reinsurance prices are illustrative.
 :::
 
-## Every link keeps a slice {data-section="6 · Price" data-tag="SIMULATED · prices and cost split ILLUSTRATIVE"}
+## Every link takes a slice {data-section="6 · Price" data-tag="SIMULATED · prices and cost split ILLUSTRATIVE"}
 
 ```{r slice}
+#| fig-height: 5.9
 pricing   <- sim$pricing
 programme <- sim$programme
 gross_m   <- pricing$gross_premium                         # book gross premium, $m
@@ -1386,20 +1494,24 @@ slice_chart <- ggplot() +
 slice_chart
 ```
 
+::: {.caption}
+reinsurers and the cat bond pay about $`r sprintf("%.1f", share_rec)` back in claims
+:::
+
 ::: {.notes}
 Follow $100 of our simulated insurer's home premium along the chain.
 
 The broker keeps `r dollars(share_broker)` as commission, and the insurer spends `r dollars(share_own)` running
 itself: underwriting (choosing and pricing the risks), systems, staff. Commission and fees pay for the work each link does. The insurer
 then buys protection: `r dollars(share_re)` goes to reinsurers, who pass about `r dollars(share_retro)` of it
-on again to retrocession, and `r dollars(share_bond)` goes straight to cat bond investors. That leaves
+on again to retrocession, and `r dollars(share_bond)` goes to a special-purpose company that gives cat bond cover, funded by investors. That leaves
 `r dollars(share_kept)` kept for claims and capital.
 
-Most of the ceded money is not lost: on average about `r dollars(share_rec)` of it comes back as claim
-recoveries. The rest is the price of the protection. The insurer pays its claims from what it keeps plus
+Most of the ceded money is not lost: reinsurers and the cat bond pay on average about `r dollars(share_rec)` of it back as storm claims. The rest, about $`r sprintf("%.1f", share_re + share_bond - share_rec)` of the $`r sprintf("%.0f", share_re + share_bond)` ceded, is the price of the protection, which is the
+reinsurance margin on the previous slide. That slide shows the net cost; this one shows the gross premium ceded. The insurer pays its claims from what it keeps plus
 those recoveries. If an MGA were in the chain, it would take a slice too. The reinsurance broker is paid
 as well, usually as brokerage out of the reinsurers' share; our simulation does not split it out. The
-reinsurance prices and the split of costs are illustrative.
+reinsurance prices and the split of costs are illustrative. Ceding about `r round(share_re + share_bond)`% of premium is an illustrative cession for a storm-exposed book; specialist Florida insurers are reported to cede around half of direct premium, so the figure is not extreme for such books.
 :::
 
 # [7]{.num} Reserves {#s7-reserves .opener}
@@ -1412,56 +1524,73 @@ How does an insurer account for claims it has not paid yet?
 How does an insurer account for claims it has not paid yet?
 :::
 
-## Pay now, claim later {data-section="7 · Reserves" data-tag="SIMULATED · motor and home ILLUSTRATIVE"}
+## Claims are paid years late {data-section="7 · Reserves" data-tag="ILLUSTRATIVE"}
 
 ```{r payout}
-# Expected share of each year's claim payments made by time t (years). Liability uses the same
-# pattern as the claims triangle that follows; motor and home are faster, illustrative patterns.
+#| fig-height: 5.9
+# Share of the money paid by the end of development year k (year 1 = the accident year itself). Liability
+# is the pattern of the claims triangle that follows. Motor and home are faster, illustrative gamma
+# patterns: accidents are spread evenly through the accident year, so the share by the end of year k
+# is the mean, over accident dates u in [0, 1], of the gamma CDF at k - u.
 pay_t <- seq(0, 10, by = 0.05)
 liab_pattern <- function(t) pmin(pgamma(t, 2, scale = 1.5) / pgamma(10, 2, scale = 1.5), 1)
 stopifnot(isTRUE(all.equal(liab_pattern(1:10), sim$liability$pattern)))
+acc_u <- (seq_len(200) - 0.5) / 200
+dev_share <- function(k, shape, scale) {
+  vapply(k, function(kk) mean(pgamma(pmax(kk - acc_u, 0), shape, scale = scale)), numeric(1))
+}
 pay_lines <- tibble(line = c("Motor damage", "Home", "Liability"), col = c(col_blue, col_green, col_red))
 payout <- bind_rows(
-  tibble(line = "Motor damage", t = pay_t, paid = pgamma(pay_t, 1.2, scale = 0.25)),
-  tibble(line = "Home", t = pay_t, paid = pgamma(pay_t, 1.5, scale = 0.6)),
+  tibble(line = "Motor damage", t = pay_t, paid = dev_share(pay_t, 1.2, 0.25)),
+  tibble(line = "Home", t = pay_t, paid = dev_share(pay_t, 1.5, 0.6)),
   tibble(line = "Liability", t = pay_t, paid = liab_pattern(pay_t))
 ) |>
   left_join(pay_lines, by = "line")
-pay_one <- payout |> filter(abs(t - 1) < 1e-9)
+pay_one <- payout |> filter(abs(t - 1) < 1e-9)       # the end of the accident year
 liab_one <- pay_one$paid[pay_one$line == "Liability"]
-stopifnot(abs(liab_one - sim$liability$pattern[1]) < 1e-9)
-pay_bx <- 1.12                               # reserves bracket position, years
+stopifnot(abs(liab_one - sim$liability$pattern[1]) < 1e-9, nrow(pay_one) == 3,
+          pay_one$paid[1] > pay_one$paid[3], pay_one$paid[2] > pay_one$paid[3])
+pay_bx <- 1.12                               # reserves bracket position, development years
 
 ggplot(payout, aes(t, paid, colour = col)) +
   annotate("segment", x = 1, xend = 1, y = 0, yend = 1, colour = deck_muted, linetype = "22",
            linewidth = 0.8) +
+  annotate("text", x = 1.06, y = 0.01, hjust = 0, vjust = 0, size = lab * 0.85, colour = deck_muted,
+           label = "end of the accident year") +
   geom_line(linewidth = 1.6) +
   geom_point(data = pay_one, size = 4.5) +
   annotate("segment", x = c(pay_bx, pay_bx - 0.07, pay_bx - 0.07), xend = c(pay_bx, pay_bx + 0.07, pay_bx + 0.07),
            y = c(liab_one, liab_one, 1), yend = c(1, liab_one, 1), colour = col_hi, linewidth = 1.3) +
   # The leader runs from the bracket's foot, under the liability curve, so it crosses no line.
-  annotate("segment", x = pay_bx + 0.07, xend = 3.3, y = liab_one, yend = 0.12, colour = col_hi,
+  annotate("segment", x = pay_bx + 0.07, xend = 3.3, y = liab_one, yend = 0.2, colour = col_hi,
            linewidth = 0.6, linetype = "22") +
-  annotate("text", x = 3.4, y = 0.12, hjust = 0, vjust = 0.5, size = lab, colour = col_hi,
-           fontface = "bold", label = "liability still owed after a year: the reserve") +
-  annotate("text", x = c(0.08, 2.6, 6.2), y = c(1.09, 0.86, 0.78), hjust = 0,
+  annotate("text", x = 3.4, y = 0.2, hjust = 0, vjust = 0.5, size = lab, colour = col_hi,
+           fontface = "bold", label = "liability still owed: the reserve") +
+  annotate("text", x = c(2.2, 2.6, 6.2), y = c(1.09, 0.86, 0.78), hjust = 0,
            label = pay_lines$line, colour = pay_lines$col, fontface = "bold") +
+  annotate("text", x = 10, y = 0.02, hjust = 1, vjust = 0, size = lab * 0.85, colour = deck_muted,
+           label = "development year") +
   scale_colour_identity() +
-  scale_x_continuous(breaks = c(1, 2, 5, 10), labels = function(x) paste(x, if_else(x == 1, "year", "years"))) +
+  scale_x_continuous(breaks = c(1, 2, 5, 10)) +
   scale_y_continuous(labels = c("0%", "50%", "100% paid"), breaks = c(0, 0.5, 1)) +
   coord_cartesian(xlim = c(0, 10), ylim = c(0, 1.13))
 ```
 
+::: {.caption}
+accident year = the year the loss happened; development year 1 is that year
+:::
+
 ::: {.notes}
 Insurance is paid for up front, and claims are paid later, sometimes much later.
 
-The liability pattern comes from our simulation; the motor and home shapes are illustrative. A dented car is usually paid quickly, often within weeks; a house claim often takes months. A liability claim, someone injured who sues, can take years to
-settle. A year after the accident about `r round(100 * pay_one$paid[1])`% of motor damage claims are paid,
-but only about `r round(100 * liab_one)`% of liability.
+All three payment patterns are illustrative, and they are shapes to read at whole development years. Motor and home are averaged over the date of the accident within the year; liability is the pattern of the claims triangle on the next slide, taken directly, so between whole years the three lines do not mean quite the same thing, and they agree only at the end of each whole development year. The liability shape is the assumption behind our simulated triangle, which assumes everything is paid within `r length(sim$liability$pattern)` years. A dented car is usually paid quickly, often within weeks; a house claim often takes months. A liability claim, someone injured who sues, can take years to
+settle.
+By the end of the year in which the accidents happened, about `r round(100 * pay_one$paid[1])`% of the money for motor damage claims has been paid,
+but only about `r round(100 * liab_one)`% of the liability money.
 
 What the insurer still owes on claims that have happened is its reserves: case reserves for claims it
-knows about, and IBNR, incurred but not reported, for claims that have happened but nobody has told it
-about yet. Reserves are one of the biggest numbers on an insurer's balance sheet.
+knows about, and IBNR, incurred but not reported: claims nobody has reported yet, and usually also further growth in the
+ones already known. Reserves are one of the biggest numbers on an insurer's balance sheet.
 
 Until the claims are paid the insurer holds that money and invests it, which is why investment income
 matters so much, especially for the slow lines, the ones called long-tail.
@@ -1470,6 +1599,7 @@ matters so much, especially for the slow lines, the ones called long-tail.
 ## What we still owe {data-section="7 · Reserves" data-tag="SIMULATED"}
 
 ```{r triangle}
+#| fig-height: 5.9
 tri <- sim$liability$triangle
 tri_cells <- tri$cells |>
   mutate(fill = if_else(known, "known", "projected"))
@@ -1481,33 +1611,38 @@ tri_known <- filter(tri_cells, known)
 tri_proj <- filter(tri_cells, !known)
 
 ggplot() +
-  geom_tile(data = tri_known, aes(dev_year, -accident_year, alpha = paid), fill = col_blue,
+  geom_tile(data = tri_known, aes(dev_year, -accident_year), fill = col_blue, alpha = 0.8,
             colour = deck_bg, linewidth = 1.2) +
   geom_tile(data = tri_proj, aes(dev_year, -accident_year), fill = col_hi, alpha = 0.85,
             colour = deck_bg, linewidth = 1.2) +
-  scale_alpha_continuous(range = c(0.4, 1), guide = "none") +
   annotate("text", x = 11.2, y = c(-1, -2.5), hjust = 0, vjust = 0.5, size = 7, fontface = "bold",
            colour = c(col_blue, col_hi), lineheight = 0.92,
-           label = c("paid so far", "projected,\nby chain ladder")) +
+           label = c("paid so far", "projected from\nolder years' growth")) +
   annotate("text", x = 11.2, y = -6.6, hjust = 0, vjust = 0, size = 7.5, colour = deck_fg,
            label = "estimated reserve") +
   annotate("text", x = 11.2, y = -6.9, hjust = 0, vjust = 1, size = 12, colour = col_hi, fontface = "bold",
            family = deck_display, label = dollar_m(tri_reserve)) +
   # One label for the rows and one for the columns, in place of the year numbers.
   annotate("text", x = 0.5, y = 0.1, hjust = 0, vjust = 0, size = lab * 0.85, colour = deck_muted,
-           label = "development year") +
-  annotate("text", x = 0.1, y = -0.5, hjust = 1, vjust = 0, angle = 90, size = lab * 0.85,
-           colour = deck_muted, label = "accident year") +
+           label = "development year (1 = that same year)") +
+  annotate("text", x = -0.9, y = -5.5, hjust = 0.5, vjust = 0, angle = 90, size = lab * 0.85,
+           colour = deck_muted, label = "year the accidents happened") +
+  annotate("text", x = 0.35, y = c(-1, -10), hjust = 1, vjust = 0.5, size = lab * 0.85,
+           colour = deck_muted, label = c("oldest", "latest")) +
   coord_fixed(ratio = 1, xlim = c(0.5, 16), ylim = c(-10.5, -0.5), clip = "off") +
   canvas +
-  theme(plot.margin = margin(30, 0, 0, 30))
+  theme(plot.margin = margin(30, 0, 0, 60))
 ```
+
+::: {.caption}
+older years show how claims grow; we copy that growth forward
+:::
 
 ::: {.notes}
 Here is how an actuary estimates the reserve for our simulated liability line. Each row is one accident
 year, the year the accidents happened; each column is a development year, how long after, with year 1 the
 accident year itself. Each cell is a running total: everything paid on that accident year so far. The blue
-cells are known, brighter for more money. The newest accident year has had only one year to develop, so
+cells are known. The newest accident year has had only one year to develop, so
 the known cells form a triangle.
 
 The orange cells are the future. For each column, the actuary works out how much the running totals grew,
@@ -1515,7 +1650,7 @@ on average, from one development year to the next: those are the development fac
 step by step to the latest known amount fills in the rest of the square. That is the chain ladder, the
 most common reserving method there is.
 
-For each accident year, the last orange cell is the projected final cost; take away what has been paid so
+For each accident year, the last orange cell is the projected final cost (here we assume everything is settled by year `r length(sim$liability$pattern)`); take away what has been paid so
 far, the last blue cell, and the difference is still owed. Adding that up over the accident years gives the
 estimated reserve, `r dollar_m(tri_reserve, 1)`. In a simulation we
 know the truth: `r dollar_m(tri_true, 1)`. This draw happens to land close; it does not always.
@@ -1569,6 +1704,9 @@ first estimate was too high, in green: by the end the extra had been released, t
 before they fall. In the others it was too low, in vermillion, and by the end had been strengthened. All
 the lines meet at 100% only once every claim is paid.
 
+In real books reserve errors are often correlated across years, for example after soft markets, when
+several years are too low together. The chart's worlds are independent by construction.
+
 Every change to a reserve goes straight through profit and capital: strengthening is a loss in the year it
 happens. For long-tail lines the estimates can move for decades; asbestos claims are still being paid on
 policies written in the middle of the last century. That uncertainty is what run-off buyers take on when
@@ -1588,6 +1726,7 @@ How does the market as a whole behave over the years?
 ## Results go round in cycles {data-section="8 · The market" data-source="`r cr_source`"}
 
 ```{r combined-ratio}
+#| fig-height: 5.9
 cr <- pc_combined_ratio_history |>
   mutate(over = combined_ratio > 100, col = if_else(over, col_red, col_blue))
 cr_over <- sum(cr$over)
@@ -1606,12 +1745,12 @@ ggplot(cr, aes(data_year, combined_ratio)) +
   annotate("rect", xmin = -Inf, xmax = Inf, ymin = 100, ymax = Inf, fill = col_red, alpha = 0.10) +
   geom_hline(yintercept = 100, colour = deck_fg, linewidth = 0.8) +
   # In the gap above the line between the 2017 and 2022 peaks, clear of every point.
-  annotate("text", x = 2019.5, y = 100.35, hjust = 0.5, vjust = 0, colour = deck_fg,
-           label = "100 = roughly break-even") +
+  annotate("text", x = 2019.6, y = 100.35, hjust = 0.5, vjust = 0, colour = deck_fg, lineheight = 0.95,
+           label = "100 = roughly\nunderwriting break-even") +
   annotate("text", x = 2025.5, y = 107.5, hjust = 1, vjust = 1, colour = col_red, fontface = "bold",
            label = "above 100: underwriting loss") +
   annotate("text", x = 2015.6, y = 107.5, hjust = 0, vjust = 1, size = lab * 0.85, colour = deck_muted,
-           label = "claims + costs per $100 of premium") +
+           label = "combined ratio: claims + costs per $100 of premium") +
   geom_line(colour = deck_muted, linewidth = 1.1) +
   geom_point(aes(colour = col), size = 5.5) +
   geom_text(data = cr_lab, aes(label = sprintf("%.1f", combined_ratio), colour = col,
@@ -1623,10 +1762,14 @@ ggplot(cr, aes(data_year, combined_ratio)) +
   coord_cartesian(xlim = c(2015.6, 2025.5), ylim = c(88.5, 107.6))
 ```
 
+::: {.caption}
+investment income comes on top
+:::
+
 ::: {.notes}
 One market where the numbers are published in detail: the property and casualty insurers of the United
 States, over `r nrow(cr)` years. Each point is what the year's claims (paid or still owed) and costs came
-to for every $100 of premium, a figure called the combined ratio.
+to for every $100 of premium, including corrections to earlier years' estimates and dividends to policyholders, a figure called the combined ratio.
 
 Roughly, under 100 means the insurance itself made a profit and over 100 a loss, an underwriting loss. It
 is not an exact line: expenses are measured against a slightly different premium figure from claims, and a
@@ -1635,13 +1778,15 @@ in `r cr_over` of these `r nrow(cr)` years, worst in `r cr_lab$data_year[which.m
 at `r sprintf("%.1f", max(cr$combined_ratio))`; `r cr_best$data_year`, at
 `r sprintf("%.1f", cr_best$combined_ratio)`, was the best.
 
-This is the insurance cycle. Bad catastrophe years and rising repair costs push the ratio up; capital
-gets scarce, prices rise, and new capital, including the investors behind cat bonds, flows in. Then
+The ten years show two shock years and a recovery. The underwriting cycle is about prices and capital, which this chart does not show; the ratio is one result of it.
+
+The cycle works like this. Bad catastrophe years and rising repair costs push the ratio up; capital
+gets scarce, prices rise, and new capital, including the investors behind cat bonds, flows in, especially to reinsurance. Then
 prices soften as competition returns, and the ratio climbs again. It is one reason a premium can jump at renewal
 even for someone who has never claimed: the chart shows results, and prices follow them.
 :::
 
-## Different promises {data-section="8 · The market" data-tag="SIMULATED"}
+## Beyond property and casualty: life and health {data-section="8 · The market" data-tag="SIMULATED"}
 
 ```{r life-health}
 set.seed(17)
@@ -1697,7 +1842,7 @@ Life and health insurance are businesses of their own, with different promises a
 Both panels are simulated. Life insurance pays when someone dies, and the chance of dying in a given year
 climbs steadily with age: in this simulation it doubles about every `r round(log(2) / gompertz_b)` years.
 Each step up the left-hand scale is ten times the one below: 1 in 1,000, then 1 in 100, then 1 in 10, so
-a straight line means the chance multiplies at a steady rate. Life policies can run for decades, so the
+a straight line means the chance multiplies at a steady rate. Life insurance is mostly long-term savings and protection, and its big risks are interest rates and longevity, not storms. Life policies can run for decades, so the
 insurer holds and invests premium for a very long time, and many life companies also sell annuities, which
 pay out for as long as you live.
 
@@ -1814,14 +1959,15 @@ loop_canvas +
 
 ::: {.notes}
 Put it all together and it is one loop. A catastrophe model measures the tail: how bad a year can get.
-That tells the insurer how much capital to hold for the bad year. Reinsurance and cat bonds take the top
-of the tail away and replace much of that capital. Claims, reinsurance and capital together set the price.
+That is a large input to how much capital to hold for the bad year. Reinsurance and cat bonds take away a large slice of the tail, though not the very top, and replace much of that capital. Claims, reinsurance and capital together set the price.
 Once the claims come in, the insurer has to reserve for what it still owes, and the reserve estimate
 moves as the claims develop.
 
 When results across the market are bad, capital gets scarce and prices rise; new capital flows in and
 prices fall again. That is the cycle, drawn here as a stylised wave, and it feeds straight back into how
 much risk insurers can afford to carry, and round we go.
+
+Why each arrow follows the last. Model the tail to hold capital: capital is sized to the bad year, and a catastrophe model is one way to estimate how bad that year could be; standard-formula and factor-based regimes set capital without the insurer's own model. Hold capital to reinsure: capital is expensive, so the insurer buys reinsurance to hold less of it. Reinsure to price: the reinsurance margin and the cost of the capital left over have to be recovered in the policy price. Price to reserve: once policies are sold the claims arrive over years, and the insurer must estimate what it still owes. Reserve to the cycle: wrong reserve estimates change reported profit and capital, often across many insurers at once, which shifts the cover on offer and its price. The cycle back to model the tail: plentiful or scarce capital changes how much tail risk insurers can afford, so the question is asked again.
 :::
 
 ## Questions? {#questions .closing}

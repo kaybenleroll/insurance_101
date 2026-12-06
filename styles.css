@@ -197,3 +197,18 @@
   background: transparent;
   color: #909090;
 }
+
+/* Caption: one muted line under the figure, centred. The figure above is 0.3 in shorter, which leaves
+   room for it clear of the footer tag or source, the arrows and the slide number. The negative margin
+   takes up the empty strip Reveal leaves under every figure. */
+.reveal .caption {
+  font-size: 26px;
+  line-height: 1.2;
+  color: #A0A0A0;
+  text-align: center;
+  white-space: nowrap;
+  margin: -26px 0 0 0;
+}
+.reveal .caption p {
+  margin: 0;
+}
