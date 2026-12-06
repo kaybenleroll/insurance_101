@@ -134,6 +134,8 @@ Space: every slide · [↓]{.arrow .down} this section · [→]{.arrow .right} n
 :::
 
 ::: {.notes}
+**Purpose:** Frames the talk as a tour of how risk moves from households to investors around the world.
+
 A short tour of how insurance works: how risk moves from a household, along a chain of insurers and
 reinsurers, to investors around the world.
 :::
@@ -182,6 +184,8 @@ this deck: mostly property and casualty
 :::
 
 ::: {.notes}
+**Purpose:** Opens the story by showing how large the industry is, so the rest of the talk is worth the time.
+
 Insurance is one of the world's biggest industries. In `r data_year` insurers around the
 world wrote about $`r sprintf("%.1f", world / 1000)` trillion in premium, the price of an insurance
 policy.
@@ -223,6 +227,8 @@ ggplot() +
 ```
 
 ::: {.notes}
+**Purpose:** Gives the audience a map of the talk, so they can see the eight sections and how many slides each holds.
+
 The talk has eight sections, each a question, and each column here is one section with a dot for each
 slide in it. The right arrow moves from section to section; the down arrow goes into a section's detail;
 the space bar, or a clicker, walks every slide in order.
@@ -235,6 +241,8 @@ Why does insurance work at all?
 :::
 
 ::: {.notes}
+**Purpose:** Opener for the Pooling section: sets up the question of why insurance works at all.
+
 Why does insurance work at all?
 :::
 
@@ -285,6 +293,8 @@ you pay more than the average loss, to never face the bad year alone
 :::
 
 ::: {.notes}
+**Purpose:** Shows the household's side of the deal, so the next slide can explain why the insurer can offer it.
+
 Here is the whole idea of insurance in one picture. This household is made up.
 
 Without insurance, most years cost nothing, and then one year, about one year in
@@ -347,6 +357,8 @@ ggplot() +
 ```
 
 ::: {.notes}
+**Purpose:** Answers the insurer's side of the deal: pooling many similar risks makes the average cost predictable.
+
 Why does the deal work for the insurer? Pooling: putting many similar risks together.
 
 Each dot is one simulated pool of policies, for one year. Every policy has the same
@@ -398,6 +410,8 @@ one price: the safe may leave, the risky stay
 :::
 
 ::: {.notes}
+**Purpose:** Qualifies pooling by showing that real risks differ, so one price for everyone does not fit.
+
 So far everyone paid the same price, as if all were alike. They are not.
 
 Simulated motor insurance claims by driver age. Each dot is one age; bigger dots mean more drivers of that
@@ -418,6 +432,8 @@ Who carries the risk once a policy is sold?
 :::
 
 ::: {.notes}
+**Purpose:** Opener for the Chain section: sets up the question of who carries the risk once a policy is sold.
+
 Who carries the risk once a policy is sold?
 :::
 
@@ -433,6 +449,8 @@ grey: other players around the chain · dashed: underwrites for an insurer
 :::
 
 ::: {.notes}
+**Purpose:** Shows how risk and premium pass along the chain from customer to investors, now that pools are understood.
+
 The chain in its simplest form. Premium and risk travel left to right; claims money comes back the other
 way.
 
@@ -465,6 +483,8 @@ grey: other players around the chain · dashed: underwrites for an insurer
 :::
 
 ::: {.notes}
+**Purpose:** Fills in the players around the same chain, so the audience knows who else is involved and who carries no risk.
+
 The same chain with the players around it. The premium ribbon narrows along the chain because each link
 takes a slice.
 
@@ -490,6 +510,8 @@ What happens when everyone claims at once?
 :::
 
 ::: {.notes}
+**Purpose:** Opener for the Catastrophes section: sets up what happens when pooling's independence assumption fails and everyone claims at once.
+
 What happens when everyone claims at once?
 :::
 
@@ -577,6 +599,8 @@ same average, very different worst year
 :::
 
 ::: {.notes}
+**Purpose:** Shows why pooling has a weak spot, using a shared storm to turn the same average into a far worse tail.
+
 Pooling has a weak spot. It works when losses are independent: my kitchen fire tells you nothing about
 yours.
 
@@ -620,6 +644,8 @@ nat_chart
 ```
 
 ::: {.notes}
+**Purpose:** Grounds the weak spot in real data on catastrophe losses, and introduces the protection gap.
+
 Real numbers now. Natural catastrophes around the world in `r deck_figure("natcat_insured_losses")$data_year`
 caused an estimated `r dollar_bn(economic, 0)` of economic losses. About `r dollar_bn(insured, 0)` of that,
 roughly `r insured_pct`%, was insured. That was an unusually high share, the highest on Swiss Re's records;
@@ -717,6 +743,8 @@ our insurer: `r comma(nrow(sim$homes))` coastal homes; repeat for `r comma(nrow(
 :::
 
 ::: {.notes}
+**Purpose:** Shows how a catastrophe model estimates losses from storms that have not happened, and introduces the insurer we follow.
+
 How does an insurer price a storm that has not happened yet? With a catastrophe model, in four steps.
 From here on we follow one made-up insurer with `r comma(nrow(sim$homes))` homes along a stretch of coast.
 
@@ -794,6 +822,8 @@ ggplot() +
 :::
 
 ::: {.notes}
+**Purpose:** Uses the model to ask how bad a year can get, giving the tail view the next section needs.
+
 Run the model over many simulated years and you can ask how bad a year can get. This is our simulated
 insurer's total claims in a year, everyday claims and storms together, against how rare that year is.
 
@@ -825,6 +855,8 @@ How much money does an insurer need to hold for the bad year?
 :::
 
 ::: {.notes}
+**Purpose:** Opener for the Capital section: sets up how much money an insurer must hold to survive the bad year.
+
 How much money does an insurer need to hold for the bad year?
 :::
 
@@ -876,6 +908,8 @@ storm risk only; reserves, investments and reinsurer default need capital too
 :::
 
 ::: {.notes}
+**Purpose:** Turns the tail from the previous section into capital, the money held for the bad year.
+
 Here are all `r comma(n_yrs)` simulated years again, lined up from best to worst. Most years are quiet;
 the bad ones are all at the far right.
 
@@ -951,6 +985,8 @@ different regions: the big losses rarely coincide
 :::
 
 ::: {.notes}
+**Purpose:** Shows from a reinsurer's side that unrelated risks need less capital together, which is pooling again one level up.
+
 Now look from a reinsurer's side. It takes on catastrophe risk from many insurers in different parts of
 the world. Here it holds three simulated books of business: a storm in region A, a storm in region B and an earthquake in
 region C. This is a reinsurer's book, made up, and not the insurer we follow from the catastrophe model onwards. The perils and regions are not calibrated to real places, and the books are independent of each other.
@@ -973,6 +1009,8 @@ How does an insurer pass the worst of its risk on?
 :::
 
 ::: {.notes}
+**Purpose:** Opener for the Reinsurance section: sets up how an insurer passes the worst of its risk on.
+
 How does an insurer pass the worst of its risk on?
 :::
 
@@ -1049,6 +1087,8 @@ share_chart
 ```
 
 ::: {.notes}
+**Purpose:** Introduces the two basic ways to share a loss, which show how reinsurance can cut off the tail.
+
 Insurers buy reinsurance, usually through a reinsurance broker. Here are eight simulated storms, smallest
 to largest, each shared two ways. The insurer passing risk on is said to cede it.
 
@@ -1114,6 +1154,8 @@ ggplot(tower) +
 ```
 
 ::: {.notes}
+**Purpose:** Shows how excess of loss is built as a tower of layers, following on from the storm-sharing idea.
+
 Excess of loss is usually bought as a tower of layers, one on top of the other, and this is our simulated
 insurer's programme. Each slice is one storm's loss between two heights. The insurer keeps the first
 `r dollar_m(retention)`; Layer 1 pays the part of a storm between `r dollar_m(layers$attach[1])` and
@@ -1167,6 +1209,8 @@ ggplot() +
 ```
 
 ::: {.notes}
+**Purpose:** Tests the tower by running storms of different sizes up it, to show who pays as a storm grows.
+
 Three simulated storms on the same scale as the tower. A small one stays with the insurer. A 1-in-`r tower_rp[1]` storm
 climbs into the second layer. A 1-in-`r tower_rp[2]` storm goes right through the tower, and the part above it comes back to the
 insurer.
@@ -1218,6 +1262,8 @@ wf_chart
 ```
 
 ::: {.notes}
+**Purpose:** Follows one storm through every payer, turning the tower into a concrete list of who pays what.
+
 Follow one simulated storm all the way through. It does `r dollar_m(wf$gu)` of damage to the homes, the
 ground-up loss, before anyone has paid anything.
 
@@ -1296,6 +1342,8 @@ cost: about `r dollar_m(margin_m, 1)` a year in reinsurance margin, versus about
 :::
 
 ::: {.notes}
+**Purpose:** Returns to the year curve to show the payoff: reinsurance replaces capital, though not at no cost.
+
 Back to the AEP curve, how bad a year can get, now drawn twice: in vermillion the claims our simulated insurer
 would pay on its own, called gross, and in blue what it pays once the reinsurance and the cat bond have
 paid their share, called net.
@@ -1347,6 +1395,8 @@ re_chart
 ```
 
 ::: {.notes}
+**Purpose:** Asks who stands behind the layers, showing where the capital for reinsurance comes from.
+
 So who stands behind all these layers? At the end of
 `r deck_figure("reins_capital_total")$data_year` there was about `r dollar_bn(re_total, 0)` of capital
 backing reinsurance worldwide.
@@ -1368,6 +1418,8 @@ What goes into the price of a policy, and who gets a share of it?
 :::
 
 ::: {.notes}
+**Purpose:** Opener for the Price section: sets up what goes into a policy's price and who takes a share.
+
 What goes into the price of a policy, and who gets a share of it?
 :::
 
@@ -1411,6 +1463,8 @@ ggplot(pr_parts) +
 ```
 
 ::: {.notes}
+**Purpose:** Builds a home's price from its parts, using what the earlier sections taught about claims, reinsurance and capital.
+
 Now we can put a price on one of our simulated homes: the average home's premium, built up from its parts.
 
 The deal at the start was simplified: expected claims plus a little extra. Here the expected claims are
@@ -1499,6 +1553,8 @@ reinsurers and the cat bond pay about $`r sprintf("%.1f", share_rec)` back in cl
 :::
 
 ::: {.notes}
+**Purpose:** Follows the premium along the chain, showing how each link takes its slice, as a companion to the price build-up.
+
 Follow $100 of our simulated insurer's home premium along the chain.
 
 The broker keeps `r dollars(share_broker)` as commission, and the insurer spends `r dollars(share_own)` running
@@ -1521,6 +1577,8 @@ How does an insurer account for claims it has not paid yet?
 :::
 
 ::: {.notes}
+**Purpose:** Opener for the Reserves section: sets up how an insurer accounts for claims it has not yet paid.
+
 How does an insurer account for claims it has not paid yet?
 :::
 
@@ -1581,6 +1639,8 @@ accident year = the year the loss happened; development year 1 is that year
 :::
 
 ::: {.notes}
+**Purpose:** Shows that claims are paid long after the premium, which is why reserves exist at all.
+
 Insurance is paid for up front, and claims are paid later, sometimes much later.
 
 All three payment patterns are illustrative, and they are shapes to read at whole development years. Motor and home are averaged over the date of the accident within the year; liability is the pattern of the claims triangle on the next slide, taken directly, so between whole years the three lines do not mean quite the same thing, and they agree only at the end of each whole development year. The liability shape is the assumption behind our simulated triangle, which assumes everything is paid within `r length(sim$liability$pattern)` years. A dented car is usually paid quickly, often within weeks; a house claim often takes months. A liability claim, someone injured who sues, can take years to
@@ -1639,6 +1699,8 @@ older years show how claims grow; we copy that growth forward
 :::
 
 ::: {.notes}
+**Purpose:** Shows how an actuary estimates what is still owed, now that the audience knows why reserves are needed.
+
 Here is how an actuary estimates the reserve for our simulated liability line. Each row is one accident
 year, the year the accidents happened; each column is a development year, how long after, with year 1 the
 accident year itself. Each cell is a running total: everything paid on that accident year so far. The blue
@@ -1693,6 +1755,8 @@ ggplot(drift, aes(dev_year, 100 * ratio, group = world, colour = col)) +
 ```
 
 ::: {.notes}
+**Purpose:** Shows that early reserve estimates start too high or too low and settle towards the final cost, following on from how they are built.
+
 A reserve is an estimate, and estimates move. We simulated the same liability line in
 `r n_worlds_all` different worlds; the chart shows `r n_worlds` of them, one line each. Each line follows a
 single accident year's chain-ladder estimate of its final cost, re-estimated at the end of every year, as a
@@ -1720,6 +1784,8 @@ How does the market as a whole behave over the years?
 :::
 
 ::: {.notes}
+**Purpose:** Opener for the Market section: sets up how the market as a whole behaves over the years.
+
 How does the market as a whole behave over the years?
 :::
 
@@ -1767,6 +1833,8 @@ investment income comes on top
 :::
 
 ::: {.notes}
+**Purpose:** Shows market results moving in cycles, using real combined-ratio data, now that the earlier sections explain one insurer.
+
 One market where the numbers are published in detail: the property and casualty insurers of the United
 States, over `r nrow(cr)` years. Each point is what the year's claims (paid or still owed) and costs came
 to for every $100 of premium, including corrections to earlier years' estimates and dividends to policyholders, a figure called the combined ratio.
@@ -1837,6 +1905,8 @@ plot_grid(life_panel, health_panel, nrow = 1, rel_widths = c(1, 1))
 ```
 
 ::: {.notes}
+**Purpose:** Steps outside property and casualty to show that life and health risks have different shapes.
+
 Life and health insurance are businesses of their own, with different promises and different chains.
 
 Both panels are simulated. Life insurance pays when someone dies, and the chance of dying in a given year
@@ -1860,6 +1930,8 @@ How does it all fit together?
 :::
 
 ::: {.notes}
+**Purpose:** Opener for the wrap-up: sets up how the pieces fit together as one loop.
+
 How does it all fit together?
 :::
 
@@ -1958,6 +2030,8 @@ loop_canvas +
 ```
 
 ::: {.notes}
+**Purpose:** Pulls the later sections into one loop, from modelling the tail to the cycle, which feeds back to the start.
+
 Put it all together and it is one loop. A catastrophe model measures the tail: how bad a year can get.
 That is a large input to how much capital to hold for the bad year. Reinsurance and cat bonds take away a large slice of the tail, though not the very top, and replace much of that capital. Claims, reinsurance and capital together set the price.
 Once the claims come in, the insurer has to reserve for what it still owes, and the reserve estimate
@@ -1977,6 +2051,8 @@ Slides and code: [github.com/kaybenleroll/insurance_101](https://github.com/kayb
 :::
 
 ::: {.notes}
+**Purpose:** Closes the talk by inviting questions and pointing to the slides and code.
+
 To recap: insurance turns one person's rare, ruinous loss into everyone's small, predictable cost.
 Pooling makes it work and storms make it hard. Catastrophe models measure the tail, capital absorbs it,
 and reinsurers, retrocessionaires and investors around the world share it, each link in the chain
