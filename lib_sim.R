@@ -129,7 +129,8 @@ sim_programme <- function(book) {
   years <- book$years
   n_years <- nrow(years)
 
-  points <- signif(rp_value(years$oep, c(10, 50, 100, 150, 250)), 2)
+  # Layer boundaries, $m: round, chosen values (retention, three layer tops, cat bond top).
+  points <- c(15, 90, 140, 180, 220)
   stopifnot(points[1] > 0, all(diff(points) > 0))
 
   # One free reinstatement on Layers 1-3 (annual cap 2 x limit), none on the cat bond.
