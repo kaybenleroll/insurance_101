@@ -1106,6 +1106,7 @@ comes back to the insurer above the top.
 ## A tower of layers {data-section="5 · Reinsurance" data-tag="SIMULATED · prices ILLUSTRATIVE"}
 
 ```{r tower}
+#| fig-height: 5.9
 tower_storms <- sim$selected$tower
 n_lay <- nrow(layers)
 p_above <- mean(sim$years$oep > top_prog)
@@ -1131,6 +1132,11 @@ tower <- tibble(
 ) |> mutate(mid = (lo + hi) / 2)
 stopifnot(identical(layers$layer, c("Layer 1", "Layer 2", "Layer 3", "Cat bond")))
 
+# "$75m xs $15m" on each layer and the bare amount on the retention.
+layer_lab <- paste(dollar_m(layers$limit), "xs", dollar_m(layers$attach))
+slice_lab <- tibble(slice = c("Retention", layers$layer), label = c(dollar_m(retention), layer_lab)) |>
+  inner_join(tower, by = "slice")
+
 tw <- c(0.9, 2.4)
 hit_x <- 6.6
 ggplot(tower) +
@@ -1139,9 +1145,9 @@ ggplot(tower) +
   # The part above the tower is not covered: an outline only.
   annotate("rect", xmin = tw[1], xmax = tw[2], ymin = top_prog + 1.5, ymax = above_top,
            fill = NA, colour = col_blue, linewidth = 1, linetype = "22") +
-  # Layer boundaries in dollars, at label size, left of the tower.
-  annotate("text", x = tw[1] - 0.12, y = c(retention, layers$top), hjust = 1, size = lab * 0.9,
-           colour = deck_fg, label = dollar_m(c(retention, layers$top))) +
+  # Each slice's size and starting height, left of the tower.
+  geom_text(data = slice_lab, aes(x = tw[1] - 0.12, y = mid, label = label), hjust = 1, size = lab * 0.9,
+            colour = deck_fg) +
   geom_text(aes(x = tw[2] + 0.35, y = mid, label = who, colour = txt), hjust = 0, fontface = "bold") +
   geom_text(aes(x = hit_x, y = mid, label = hit), hjust = 1, colour = deck_fg, size = lab * 0.9) +
   annotate("text", x = hit_x, y = above_top + 9, hjust = 1, vjust = 0, label = "hit 1 year in",
@@ -1152,6 +1158,10 @@ ggplot(tower) +
   coord_cartesian(xlim = c(0, 6.7), ylim = c(0, above_top + 22), clip = "off") +
   canvas
 ```
+
+::: {.caption}
+xs = in excess of: `r layer_lab[1]` pays up to `r dollar_m(layers$limit[1])` above `r dollar_m(layers$attach[1])`
+:::
 
 ::: {.notes}
 **Purpose:** Shows how excess of loss is built as a tower of layers, following on from the storm-sharing idea.
@@ -1194,6 +1204,7 @@ ggplot() +
             alpha = 0.4, colour = NA) +
   geom_rect(data = tower, aes(xmin = 0, xmax = 1.1, ymin = lo, ymax = hi), fill = NA,
             colour = col_quiet, linewidth = 0.8) +
+  geom_text(data = slice_lab, aes(x = 0.55, y = mid, label = label), size = lab * 0.9, colour = deck_fg) +
   geom_segment(data = filter(tower, slice != "Retention"),
                aes(x = 1.1, xend = 7.1, y = lo, yend = lo), colour = "#333333", linewidth = 0.5,
                linetype = "22") +
